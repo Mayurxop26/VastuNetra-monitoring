@@ -123,7 +123,9 @@ export default function UploadPage() {
           <div className="baseline muted small">
             {baseline.image ? (
               <>
-                <AuthImage src={baseline.image.thumbnail_url} alt="Baseline" className="baseline-thumb" />
+                {baseline.image.thumbnail_url && (
+                  <AuthImage src={baseline.image.thumbnail_url} alt="Baseline" className="baseline-thumb" />
+                )}
                 <span>
                   A single photo will be compared with the last approved photo
                   ({baseline.image.stage_label}, uploaded {new Date(baseline.image.uploaded_at).toLocaleDateString("en-IN")}).

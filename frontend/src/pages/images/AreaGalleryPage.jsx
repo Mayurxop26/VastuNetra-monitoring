@@ -5,6 +5,8 @@ import { errorMessage } from "../../api/client";
 import AnalysisPanel from "../../components/AnalysisPanel";
 import AuthImage from "../../components/AuthImage";
 import AuthenticityPanel, { VerdictBadge } from "../../components/AuthenticityPanel";
+import ComparisonViewer from "../../components/ComparisonViewer";
+import WorkflowPanel from "../../components/WorkflowPanel";
 import { Alert, Badge, Pagination } from "../../components/ui";
 import { IMAGE_STATUS_LABELS } from "../../utils/format";
 import { formatBytes } from "../../utils/imageCheck";
@@ -19,6 +21,7 @@ export default function AreaGalleryPage() {
   const [data, setData] = useState(null);
   const [comparisons, setComparisons] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [viewer, setViewer] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -50,7 +53,12 @@ export default function AreaGalleryPage() {
           {project && <Link to={`/projects/${project.id}`} className="small">← {project.name}</Link>}
           <h1>{area ? `${area.name} – photos` : "Photos"}</h1>
         </div>
-        {area && <Link to={`/upload?project=${area.project_id}&area=${area.id}`} className="btn">Upload photos</Link>}
+        {area && (
+          <div className="header-actions">
+            <Link to={`/areas/${area.id}/timeline`} className="btn btn-light">Timeline</Link>
+            <Link to={`/upload?project=${area.project_id}&area=${area.id}`} className="btn">Upload photos</Link>
+          </div>
+        )}
       </div>
       <Alert>{error}</Alert>
 
@@ -104,6 +112,11 @@ export default function AreaGalleryPage() {
                 <div className="small">Current · {c.current_image.stage_label}</div>
               </button>
               <AnalysisPanel comparisonId={c.id} canStart={Boolean(project?.permissions?.can_update_stages)} />
+              <button className="btn btn-light btn-sm viewer-toggle" aria-expanded={viewer === c.id}
+                      onClick={() => setViewer(viewer === c.id ? null : c.id)}>
+                {viewer === c.id ? "Close viewer" : "Compare (slider / overlays)"}
+              </button>
+              {viewer === c.id && <ComparisonViewer comparison={c} />}
             </div>
           ))}
         </section>
@@ -186,8 +199,14 @@ export function ImageModal({ imageId, onClose, onChanged }) {
                 imagesApi.get(imageId).then(setData).catch(() => {});
                 onChanged?.();
               }} />
-              {data.permissions.can_review && (
+              <WorkflowPanel imageId={img.id} onChanged={() => {
+                setError("");
+                imagesApi.get(imageId).then(setData).catch(() => {});
+                onChanged?.();
+              }} />
+              {data.permissions.can_review && ["approved", "flagged"].includes(img.status) && (
                 <div className="review-box">
+                  <span className="small muted">Change the decision:</span>
                   <input placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
                   <button className="btn btn-sm" onClick={() => review("approved")} disabled={img.status === "approved"}>Approve</button>
                   <button className="btn btn-sm btn-danger" onClick={() => review("flagged")} disabled={img.status === "flagged"}>Flag</button>

@@ -43,6 +43,9 @@ class Config:
     # Module 5 - authenticity checks on every uploaded photo.
     AI_AUTO_AUTHENTICITY = os.getenv("AI_AUTO_AUTHENTICITY", "true").lower() in ("1", "true", "yes")
     AI_AUTHENTICITY_FACTORY = None  # tests inject a stand-in; None = load the real checker
+    # Module 6 - "today" for stage dates and delays is the site's local date (India: +05:30)
+    SITE_UTC_OFFSET = os.getenv("SITE_UTC_OFFSET", "+05:30")
+    DELAY_CHECK_INTERVAL_MINUTES = int(os.getenv("DELAY_CHECK_INTERVAL_MINUTES", "60"))
 
 
 class DevelopmentConfig(Config):

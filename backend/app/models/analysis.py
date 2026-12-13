@@ -61,6 +61,9 @@ class AnalysisResult(db.Model):
     confidence = db.Column(db.Float, nullable=False)
     needs_manual_review = db.Column(db.Boolean, nullable=False)
     heatmap_path = db.Column(db.String(500), nullable=False)
+    # Module 6 viewer; null for results analysed before Module 6
+    aligned_path = db.Column(db.String(500), nullable=True)
+    segmentation_path = db.Column(db.String(500), nullable=True)
     model_versions = db.Column(JSONType, nullable=False)
     raw_json = db.Column(JSONType, nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)

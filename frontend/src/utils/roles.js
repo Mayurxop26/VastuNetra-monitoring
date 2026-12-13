@@ -18,7 +18,9 @@ export const ALL_ROLES = Object.values(ROLES);
 export const NAV_ITEMS = [
   { to: "/projects", label: "Projects", roles: ALL_ROLES },
   { to: "/upload", label: "Upload Photos", roles: ALL_ROLES },
-  { to: "/review", label: "Review Queue", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
+  { to: "/my-submissions", label: "My Photos", roles: ALL_ROLES },
+  { to: "/reviews", label: "To Review", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER] },
+  { to: "/review", label: "Authenticity Queue", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
   { to: "/projects/new", label: "New Project", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
   { to: "/admin/users", label: "User Management", roles: [ROLES.ADMIN] },
 ];

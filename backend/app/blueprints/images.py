@@ -46,9 +46,11 @@ def upload(area_id: int):
 @bp.get("/areas/<int:area_id>/images")
 @jwt_required()
 def list_images(area_id: int):
-    area, _ = project_service.get_area_for(current_user, area_id)
+    area, perms = project_service.get_area_for(current_user, area_id)
     page, per_page = pagination_args()
-    query = svc.list_images_query(area, request.args.get("stage") or None, request.args.get("status") or None)
+    # Module 6: Workers see only the photos they uploaded
+    mine = current_user.id if project_service.is_worker(perms) else None
+    query = svc.list_images_query(area, request.args.get("stage") or None, request.args.get("status") or None, mine)
     return jsonify(paginate(query, page, per_page, svc.image_to_dict))
 
 
@@ -56,8 +58,13 @@ def list_images(area_id: int):
 @jwt_required()
 def baseline(area_id: int):
     """The image a single new photo would be compared with (latest approved), or null."""
-    area, _ = project_service.get_area_for(current_user, area_id)
+    area, perms = project_service.get_area_for(current_user, area_id)
     image = svc.latest_approved_image(area.id)
+    if image is not None and not project_service.can_see_image(current_user, perms, image):
+        # Workers learn that a baseline exists (and its stage/date), not someone else's photo
+        return jsonify({"image": {"id": None, "stage": image.stage, "stage_label": svc.STAGE_LABELS[image.stage],
+                                  "uploaded_at": image.uploaded_at.isoformat(), "thumbnail_url": None,
+                                  "hidden": True}, "reason": None})
     return jsonify({"image": svc.image_to_dict(image) if image else None,
                     "reason": None if image else svc.NO_BASELINE_REASON})
 
@@ -67,7 +74,7 @@ def baseline(area_id: int):
 def get_image(image_id: int):
     image, perms = svc.get_image_for(current_user, image_id)
     return jsonify({"image": svc.image_to_dict(image, detail=True),
-                    "permissions": {"can_review": perms["can_manage"]}})
+                    "permissions": {"can_review": perms["can_update_stages"]}})
 
 
 def _send(image, thumbnail: bool):
@@ -96,7 +103,7 @@ def image_thumbnail(image_id: int):
 @bp.patch("/images/<int:image_id>/status")
 @jwt_required()
 def review_image(image_id: int):
-    image, _ = svc.get_image_for(current_user, image_id, "can_manage")
+    image, _ = svc.get_image_for(current_user, image_id, "can_update_stages")   # Module 6: Engineers review too
     data = load_json(ReviewSchema())
     image = svc.set_review_status(current_user, image, data["status"], data.get("note"))
     return jsonify({"image": svc.image_to_dict(image, detail=True)})
@@ -105,8 +112,8 @@ def review_image(image_id: int):
 @bp.get("/areas/<int:area_id>/comparisons")
 @jwt_required()
 def list_comparisons(area_id: int):
-    area, _ = project_service.get_area_for(current_user, area_id)
-    return jsonify({"items": [svc.comparison_to_dict(c) for c in svc.list_comparisons(area)]})
+    area, perms = project_service.get_area_for(current_user, area_id)
+    return jsonify({"items": [svc.comparison_to_dict(c) for c in svc.list_comparisons(area, current_user, perms)]})
 
 
 @bp.get("/comparisons/<int:comparison_id>")

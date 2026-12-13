@@ -13,7 +13,7 @@ from ..extensions import db
 from ..models import AnalysisJob, AnalysisResult, Comparison, User
 from ..models.project import STAGE_LABELS
 from ..utils.time import utcnow
-from . import project_service
+from . import audit_service, project_service
 from .storage import get_storage
 
 logger = logging.getLogger(__name__)
@@ -29,8 +29,10 @@ def get_comparison_for(user: User, comparison_id: int, need: str = "can_view") -
     if comparison is None:
         raise NotFound("Comparison not found.")
     try:
-        project_service.get_project_for(user, comparison.project_id, need)
+        _, perms = project_service.get_project_for(user, comparison.project_id, need)
     except NotFound:
+        raise NotFound("Comparison not found.")
+    if not project_service.can_see_comparison(user, perms, comparison):
         raise NotFound("Comparison not found.")
     return comparison
 
@@ -40,8 +42,10 @@ def get_job_for(user: User, job_id: int) -> AnalysisJob:
     if job is None:
         raise NotFound("Analysis job not found.")
     try:
-        project_service.get_project_for(user, job.comparison.project_id)
+        _, perms = project_service.get_project_for(user, job.comparison.project_id)
     except NotFound:
+        raise NotFound("Analysis job not found.")
+    if not project_service.can_see_comparison(user, perms, job.comparison):
         raise NotFound("Analysis job not found.")
     return job
 
@@ -51,8 +55,10 @@ def get_result_for(user: User, result_id: int) -> AnalysisResult:
     if result is None:
         raise NotFound("Analysis result not found.")
     try:
-        project_service.get_project_for(user, result.comparison.project_id)
+        _, perms = project_service.get_project_for(user, result.comparison.project_id)
     except NotFound:
+        raise NotFound("Analysis result not found.")
+    if not project_service.can_see_comparison(user, perms, result.comparison):
         raise NotFound("Analysis result not found.")
     return result
 
@@ -108,6 +114,11 @@ def result_to_dict(result: AnalysisResult, include_raw: bool = False) -> dict:
         },
         "change_regions": result.change_regions,
         "heatmap_url": f"/api/analysis/results/{result.id}/heatmap",
+        # Module 6 viewer (null for results analysed before Module 6: re-run the analysis to get them)
+        "aligned_previous_url": f"/api/analysis/results/{result.id}/aligned-previous" if result.aligned_path else None,
+        "segmentation_url": f"/api/analysis/results/{result.id}/segmentation" if result.segmentation_path else None,
+        "segmentation_legend": raw.get("segmentation", {}).get("legend"),
+        "overlay_size": raw.get("overlay_size"),
         "model_versions": result.model_versions,
         "progress_source": "ai_estimate",
         "photo_authenticity": photo_authenticity(result.comparison),
@@ -205,14 +216,29 @@ def run_job(job: AnalysisJob, pipeline) -> AnalysisJob:
     comparison = job.comparison
     storage = get_storage()
     heatmap_key = None
+    saved: list[str] = []
     try:
         previous = comparison.previous_image
         current = comparison.current_image
         weights = {s.stage: s.weight_percent for s in current.area.stages}
         out = pipeline.run(storage.read(previous.file_path), storage.read(current.file_path), weights)
 
-        heatmap_key = f"analysis/{comparison.project_id}/{comparison.area_id}/comparison-{comparison.id}/job-{job.id}.png"
+        base = f"analysis/{comparison.project_id}/{comparison.area_id}/comparison-{comparison.id}/job-{job.id}"
+        heatmap_key = f"{base}.png"
         storage.save(heatmap_key, out.heatmap_png)
+        saved.append(heatmap_key)
+        aligned_key = seg_key = None
+        if getattr(out, "aligned_previous_jpg", None):
+            aligned_key = f"{base}-aligned.jpg"
+            storage.save(aligned_key, out.aligned_previous_jpg)
+            saved.append(aligned_key)
+        if getattr(out, "segmentation_png", None):
+            seg_key = f"{base}-segmentation.png"
+            storage.save(seg_key, out.segmentation_png)
+            saved.append(seg_key)
+        raw = dict(out.raw)
+        if getattr(out, "overlay_size", None):
+            raw["overlay_size"] = list(out.overlay_size)
         db.session.add(AnalysisResult(
             comparison_id=comparison.id,
             job_id=job.id,
@@ -224,8 +250,10 @@ def run_job(job: AnalysisJob, pipeline) -> AnalysisJob:
             confidence=out.confidence,
             needs_manual_review=out.needs_manual_review,
             heatmap_path=heatmap_key,
+            aligned_path=aligned_key,
+            segmentation_path=seg_key,
             model_versions=out.model_versions,
-            raw_json=out.raw,
+            raw_json=raw,
         ))
         job.status = "completed"
         job.error = None
@@ -233,13 +261,16 @@ def run_job(job: AnalysisJob, pipeline) -> AnalysisJob:
         comparison.status = "analysed"
         if current.status == "pending_analysis":   # never override a human approve/flag decision
             current.status = "analysed"
+        audit_service.log(None, "analysis.completed", "comparison", comparison.id, comparison.project_id,
+                          image_id=current.id, job_id=job.id, detected_stage=out.detected_stage,
+                          confidence=out.confidence, needs_manual_review=out.needs_manual_review)
         db.session.commit()
     except Exception as exc:  # noqa: BLE001 - any failure must be recorded, never hidden
         logger.exception("Analysis job %s failed", job.id)
         db.session.rollback()
-        if heatmap_key:
+        for key in saved:
             try:
-                storage.delete(heatmap_key)
+                storage.delete(key)
             except Exception:  # noqa: BLE001
                 pass
         job = db.session.get(AnalysisJob, job.id)
@@ -247,6 +278,8 @@ def run_job(job: AnalysisJob, pipeline) -> AnalysisJob:
         job.error = f"{type(exc).__name__}: {exc}"[:2000]
         job.finished_at = utcnow()
         job.comparison.status = "failed"
+        audit_service.log(None, "analysis.failed", "comparison", job.comparison.id, job.comparison.project_id,
+                          image_id=job.comparison.current_image_id, job_id=job.id, error=job.error[:300])
         db.session.commit()
     return job
 
@@ -271,3 +304,14 @@ def read_heatmap(result: AnalysisResult) -> bytes:
         return get_storage().read(result.heatmap_path)
     except FileNotFoundError:
         raise NotFound("Heatmap file is missing from storage.", code="FILE_MISSING")
+
+
+def read_viewer_image(result: AnalysisResult, which: str) -> bytes:
+    key = result.aligned_path if which == "aligned" else result.segmentation_path
+    if not key:
+        raise NotFound("This result was analysed before the viewer images existed. Re-run the analysis.",
+                       code="NOT_AVAILABLE")
+    try:
+        return get_storage().read(key)
+    except FileNotFoundError:
+        raise NotFound("Image file is missing from storage.", code="FILE_MISSING")

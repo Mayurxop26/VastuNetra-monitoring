@@ -34,6 +34,8 @@ def get_image_for(user: User, image_id: int, need: str = "can_view") -> tuple[Si
         _, perms = project_service.get_project_for(user, image.project_id, need)
     except NotFound:
         raise NotFound("Image not found.")
+    if not project_service.can_see_image(user, perms, image):
+        raise NotFound("Image not found.")
     return image, perms
 
 
@@ -42,8 +44,10 @@ def get_comparison_for(user: User, comparison_id: int) -> Comparison:
     if comparison is None:
         raise NotFound("Comparison not found.")
     try:
-        project_service.get_project_for(user, comparison.project_id)
+        _, perms = project_service.get_project_for(user, comparison.project_id)
     except NotFound:
+        raise NotFound("Comparison not found.")
+    if not project_service.can_see_comparison(user, perms, comparison):
         raise NotFound("Comparison not found.")
     return comparison
 
@@ -109,8 +113,10 @@ def latest_approved_image(area_id: int, exclude_ids: tuple[int, ...] = ()) -> Si
     return query.order_by(SiteImage.uploaded_at.desc(), SiteImage.id.desc()).first()
 
 
-def list_images_query(area: SiteArea, stage: str | None, status: str | None):
+def list_images_query(area: SiteArea, stage: str | None, status: str | None, uploaded_by: int | None = None):
     query = SiteImage.query.filter(SiteImage.area_id == area.id)
+    if uploaded_by is not None:
+        query = query.filter(SiteImage.uploaded_by == uploaded_by)
     if stage:
         if stage not in STAGES:
             raise APIError(f"stage must be one of {', '.join(STAGES)}.", code="VALIDATION_ERROR", status=422)
@@ -122,9 +128,12 @@ def list_images_query(area: SiteArea, stage: str | None, status: str | None):
     return query.order_by(SiteImage.uploaded_at.desc(), SiteImage.id.desc())
 
 
-def list_comparisons(area: SiteArea) -> list[Comparison]:
-    return (Comparison.query.filter_by(area_id=area.id)
-            .order_by(Comparison.created_at.desc(), Comparison.id.desc()).all())
+def list_comparisons(area: SiteArea, user: User | None = None, perms: dict | None = None) -> list[Comparison]:
+    items = (Comparison.query.filter_by(area_id=area.id)
+             .order_by(Comparison.created_at.desc(), Comparison.id.desc()).all())
+    if user is not None and perms is not None:
+        items = [c for c in items if project_service.can_see_comparison(user, perms, c)]
+    return items
 
 
 # ---------------------------------------------------------------- upload ----
@@ -234,6 +243,14 @@ def upload_images(user: User, area: SiteArea, form: dict, files: dict) -> dict:
         authenticity_jobs = []
         if current_app.config.get("AI_AUTO_AUTHENTICITY"):
             authenticity_jobs = [authenticity_service.new_job(img, user.id) for img in new_images]
+        db.session.flush()
+        for img in new_images:
+            audit_service.log(user, "image.uploaded", "image", img.id, project.id, stage=img.stage,
+                              comparison_id=comparison.id if comparison and img is current_image else None,
+                              role_in_upload="current" if img is current_image else "previous")
+        from . import notification_service
+
+        notification_service.on_upload(user, current_image)
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
@@ -267,7 +284,10 @@ def _cleanup(storage, keys: list[str]) -> None:
 # ---------------------------------------------------------------- review ----
 
 
-def set_review_status(user: User, image: SiteImage, status: str, note: str | None) -> SiteImage:
+def apply_review(user: User, image: SiteImage, status: str, note: str | None, **audit_details) -> SiteImage:
+    """Approve or flag a photo, with its audit entry and the uploader's notification. Does not commit."""
+    from . import notification_service
+
     if status not in REVIEW_STATUSES:
         raise APIError("Invalid input data.", code="VALIDATION_ERROR", status=422,
                        details={"status": [f"Must be one of: {', '.join(REVIEW_STATUSES)}."]})
@@ -280,7 +300,14 @@ def set_review_status(user: User, image: SiteImage, status: str, note: str | Non
     image.reviewed_by = user.id
     image.reviewed_at = utcnow()
     audit_service.log(user, f"image.{status}", "image", image.id, image.project_id, note=note or None,
-                      status_before=before)
+                      status_before=before, **audit_details)
+    if status == "flagged" and before != "flagged":
+        notification_service.on_photo_rejected(user, image, note)
+    return image
+
+
+def set_review_status(user: User, image: SiteImage, status: str, note: str | None) -> SiteImage:
+    apply_review(user, image, status, note, via="status_screen")
     db.session.commit()
     return image
 

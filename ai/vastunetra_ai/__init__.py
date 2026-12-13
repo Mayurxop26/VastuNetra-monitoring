@@ -10,6 +10,6 @@ Heavy libraries (torch, transformers) are imported lazily, only when a model is
 actually loaded, so importing this package is cheap.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.6.0"
 
 LOW_CONFIDENCE_MESSAGE = "Requires manual verification"

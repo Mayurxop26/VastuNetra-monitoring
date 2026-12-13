@@ -15,7 +15,13 @@ Progress (manually reported, NOT an AI estimate)
 area % = sum(stage weight * status factor); factors: not_started 0,
 in_progress 0.5, completed 1, verified 1. Project % = mean of its areas' %,
 or null when the project has no areas yet. Computed on read, never stored.
+
+Module 6 adds "verified %" (only stages a PM/Admin marked verified count, full weight),
+planned/actual stage dates and delay flags (see stage_delay), and an audit entry for
+every stage status change.
 """
+from datetime import date
+
 from sqlalchemy import or_
 from sqlalchemy.orm import selectinload
 
@@ -29,7 +35,9 @@ from ..models.project import (
     STAGE_STATUS_FACTOR,
     STAGES,
 )
-from ..models.user import ROLE_ADMIN, ROLE_PROJECT_MANAGER, ROLE_RANK, ROLE_SITE_ENGINEER
+from ..models.user import ROLE_ADMIN, ROLE_PROJECT_MANAGER, ROLE_RANK, ROLE_SITE_ENGINEER, ROLE_WORKER
+from ..utils.time import site_today
+from . import audit_service
 
 PROGRESS_SOURCE = "manual_stage_status"
 
@@ -92,6 +100,51 @@ def area_progress(area: SiteArea) -> float:
     return round(total, 1)
 
 
+def area_verified_progress(area: SiteArea) -> float:
+    """Module 6: only stages signed off as `verified` by an Admin/PM count (full weight)."""
+    return round(float(sum(s.weight_percent for s in area.stages if s.status == "verified")), 1)
+
+
+def project_verified_progress(project: Project) -> float | None:
+    if not project.areas:
+        return None
+    return round(sum(area_verified_progress(a) for a in project.areas) / len(project.areas), 1)
+
+
+# ----------------------------------------------------------- stage dates ----
+
+DONE_STATUSES = ("completed", "verified")
+DELAY_STATES = ("late_start", "overdue", "completed_late")
+
+
+def stage_delay(stage: AreaStage, today: date | None = None) -> dict:
+    """Planned vs actual for one stage. Stages without planned dates are never flagged.
+
+    * completed/verified: completed_late if actual_end > planned_end, else completed_on_time
+    * not finished, today > planned_end: overdue (days past the planned end)
+    * not started, today > planned_start: late_start (days past the planned start)
+    * otherwise on_track; no planned dates at all: no_plan
+    """
+    today = today or site_today()
+    if stage.planned_start is None and stage.planned_end is None:
+        return {"state": "no_plan", "delayed": False, "days": None, "label": "No planned dates"}
+    if stage.status in DONE_STATUSES:
+        if stage.planned_end and stage.actual_end and stage.actual_end > stage.planned_end:
+            days = (stage.actual_end - stage.planned_end).days
+            return {"state": "completed_late", "delayed": True, "days": days,
+                    "label": f"Completed {days} day{'s' if days != 1 else ''} late"}
+        return {"state": "completed_on_time", "delayed": False, "days": None, "label": "Completed on time"}
+    if stage.planned_end and today > stage.planned_end:
+        days = (today - stage.planned_end).days
+        return {"state": "overdue", "delayed": True, "days": days,
+                "label": f"Overdue by {days} day{'s' if days != 1 else ''}"}
+    if stage.status == "not_started" and stage.planned_start and today > stage.planned_start:
+        days = (today - stage.planned_start).days
+        return {"state": "late_start", "delayed": True, "days": days,
+                "label": f"Not started, {days} day{'s' if days != 1 else ''} after the planned start"}
+    return {"state": "on_track", "delayed": False, "days": None, "label": "On track"}
+
+
 def project_progress(project: Project) -> float | None:
     if not project.areas:
         return None
@@ -111,6 +164,11 @@ def stage_to_dict(stage: AreaStage) -> dict:
         "weight_percent": stage.weight_percent,
         "updated_by": stage.updated_by,
         "updated_at": stage.updated_at.isoformat() if stage.updated_at else None,
+        "planned_start": stage.planned_start.isoformat() if stage.planned_start else None,
+        "planned_end": stage.planned_end.isoformat() if stage.planned_end else None,
+        "actual_start": stage.actual_start.isoformat() if stage.actual_start else None,
+        "actual_end": stage.actual_end.isoformat() if stage.actual_end else None,
+        "delay": stage_delay(stage),
     }
 
 
@@ -122,6 +180,8 @@ def area_to_dict(area: SiteArea, include_stages: bool = True) -> dict:
         "area_type": area.area_type,
         "progress_percent": area_progress(area),
         "progress_source": PROGRESS_SOURCE,
+        "verified_progress_percent": area_verified_progress(area),
+        "delayed_stage_count": sum(1 for s in area.stages if stage_delay(s)["delayed"]),
         "created_at": area.created_at.isoformat() if area.created_at else None,
     }
     if include_stages:
@@ -154,6 +214,8 @@ def project_to_dict(project: Project, perms: dict | None = None, detail: bool = 
         },
         "progress_percent": project_progress(project),
         "progress_source": PROGRESS_SOURCE,
+        "verified_progress_percent": project_verified_progress(project),
+        "delayed_stage_count": sum(1 for s in stages if stage_delay(s)["delayed"]),
     }
     if perms is not None:
         data["my_role"] = perms["role"]
@@ -288,17 +350,80 @@ def set_stage_weights(area: SiteArea, weights: dict) -> SiteArea:
     return area
 
 
-def update_stage_status(user: User, area: SiteArea, perms: dict, stage_name: str, status: str) -> AreaStage:
+def get_stage(area: SiteArea, stage_name: str) -> AreaStage:
     stage = next((s for s in area.stages if s.stage == stage_name), None)
     if stage is None:
         raise NotFound(f"Stage '{stage_name}' not found. Valid stages: {', '.join(STAGES)}.")
+    return stage
+
+
+def apply_stage_status(user: User, area: SiteArea, perms: dict, stage_name: str, status: str,
+                       **audit_details) -> AreaStage:
+    """Change a stage's status, record actual dates and an audit entry. Does not commit."""
+    stage = get_stage(area, stage_name)
+    if not perms["can_update_stages"]:
+        raise Forbidden("Only a Site Engineer, Project Manager or Admin can change stage status.")
     touches_verified = status == "verified" or stage.status == "verified"
     if touches_verified and not perms["can_verify_stages"]:
         raise Forbidden("Only an Admin or the project's Project Manager can verify or un-verify a stage.")
+    before = stage.status
+    if before == status:
+        return stage
+    today = site_today()
+    # actual dates follow the status: first start, then finish; going back clears what no longer holds
+    if status == "not_started":
+        stage.actual_start = stage.actual_end = None
+    else:
+        stage.actual_start = stage.actual_start or today
+        if status in DONE_STATUSES:
+            stage.actual_end = stage.actual_end or today
+        else:
+            stage.actual_end = None
     stage.status = status
     stage.updated_by = user.id
+    audit_service.log(user, "stage.status_changed", "area_stage", stage.id, area.project_id, area_id=area.id,
+                      stage=stage.stage, status_before=before, status_after=status,
+                      actual_start=stage.actual_start.isoformat() if stage.actual_start else None,
+                      actual_end=stage.actual_end.isoformat() if stage.actual_end else None, **audit_details)
+    return stage
+
+
+def update_stage_status(user: User, area: SiteArea, perms: dict, stage_name: str, status: str) -> AreaStage:
+    stage = apply_stage_status(user, area, perms, stage_name, status, via="stage_screen")
     db.session.commit()
     return stage
+
+
+def set_stage_plan(user: User, area: SiteArea, stage_name: str, planned_start: date | None,
+                   planned_end: date | None) -> AreaStage:
+    if planned_start and planned_end and planned_end < planned_start:
+        raise APIError("Invalid input data.", code="VALIDATION_ERROR", status=422,
+                       details={"planned_end": ["Must be on or after the planned start."]})
+    stage = get_stage(area, stage_name)
+    before = {"planned_start": stage.planned_start.isoformat() if stage.planned_start else None,
+              "planned_end": stage.planned_end.isoformat() if stage.planned_end else None}
+    stage.planned_start, stage.planned_end = planned_start, planned_end
+    audit_service.log(user, "stage.plan_changed", "area_stage", stage.id, area.project_id, area_id=area.id,
+                      stage=stage.stage, before=before,
+                      after={"planned_start": planned_start.isoformat() if planned_start else None,
+                             "planned_end": planned_end.isoformat() if planned_end else None})
+    db.session.commit()
+    return stage
+
+
+def can_see_image(user: User, perms: dict, image) -> bool:
+    """Workers see only the photos they uploaded; everyone else in the project sees all of them."""
+    return not is_worker(perms) or image.uploaded_by == user.id
+
+
+def can_see_comparison(user: User, perms: dict, comparison) -> bool:
+    return can_see_image(user, perms, comparison.previous_image) and can_see_image(user, perms,
+                                                                                   comparison.current_image)
+
+
+def is_worker(perms: dict) -> bool:
+    """Effective Worker on the project (Module 6: sees only their own photos)."""
+    return perms.get("role") == ROLE_WORKER
 
 
 # --------------------------------------------------------------- members ----

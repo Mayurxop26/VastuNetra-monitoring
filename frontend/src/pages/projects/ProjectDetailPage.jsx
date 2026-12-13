@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { projectsApi } from "../../api";
 import { errorMessage } from "../../api/client";
 import { Alert, Badge, ProgressBar } from "../../components/ui";
@@ -7,13 +7,19 @@ import { AREA_TYPE_LABELS, PROJECT_STATUS_LABELS, formatDate, formatINR } from "
 import AreaCard from "./AreaCard";
 import AuditLogPanel from "../../components/AuditLogPanel";
 import MembersPanel from "./MembersPanel";
+import ProgressPanel from "./ProgressPanel";
+import SchedulePanel from "./SchedulePanel";
+
+const TABS = ["areas", "progress", "schedule", "members", "audit"];
 
 export default function ProjectDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [project, setProject] = useState(null);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("areas");
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.includes(params.get("tab")) ? params.get("tab") : "areas";
+  const setTab = (t) => setParams(t === "areas" ? {} : { tab: t }, { replace: true });
   const [newArea, setNewArea] = useState({ name: "", area_type: "room" });
   const [areaError, setAreaError] = useState("");
 
@@ -93,7 +99,9 @@ export default function ProjectDetailPage() {
         <div><div className="muted small">Site position (GPS check)</div>
           {project.latitude != null ? `${project.latitude}, ${project.longitude} (±${project.site_radius_m} m)` : "Not set"}</div>
         <div className="info-progress">
-          <div className="muted small">Overall progress (from manually reported stage status)</div>
+          <div className="muted small">Reported progress (stage status set by the site team) · verified{" "}
+            {project.verified_progress_percent ?? "–"}{project.verified_progress_percent != null && "%"} · see the Progress tab
+            for the AI estimate</div>
           <ProgressBar value={project.progress_percent} label="Overall progress" />
         </div>
       </div>
@@ -101,6 +109,12 @@ export default function ProjectDetailPage() {
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "areas"} className={tab === "areas" ? "tab active" : "tab"}
                 onClick={() => setTab("areas")}>Areas &amp; stages ({project.area_count})</button>
+        <button role="tab" aria-selected={tab === "progress"} className={tab === "progress" ? "tab active" : "tab"}
+                onClick={() => setTab("progress")}>Progress</button>
+        <button role="tab" aria-selected={tab === "schedule"} className={tab === "schedule" ? "tab active" : "tab"}
+                onClick={() => setTab("schedule")}>
+          Schedule{project.delayed_stage_count > 0 ? ` (⚠ ${project.delayed_stage_count})` : ""}
+        </button>
         <button role="tab" aria-selected={tab === "members"} className={tab === "members" ? "tab active" : "tab"}
                 onClick={() => setTab("members")}>Team ({project.member_count})</button>
         {perms.can_manage && (
@@ -130,6 +144,8 @@ export default function ProjectDetailPage() {
         </div>
       )}
 
+      {tab === "progress" && <ProgressPanel projectId={id} />}
+      {tab === "schedule" && <SchedulePanel project={project} onChanged={load} />}
       {tab === "members" && <MembersPanel projectId={id} canManage={perms.can_manage} onChanged={load} />}
       {tab === "audit" && perms.can_manage && <AuditLogPanel projectId={id} />}
     </div>

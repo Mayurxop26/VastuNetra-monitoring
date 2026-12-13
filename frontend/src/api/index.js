@@ -82,3 +82,24 @@ export const projectsApi = {
     api.post(`/projects/${projectId}/members`, { user_id, project_role: project_role || null }).then((r) => r.data.member),
   removeMember: (projectId, userId) => api.delete(`/projects/${projectId}/members/${userId}`),
 };
+
+/** Module 6 - photo workflow, review inbox, timelines, progress roll-up, schedule. */
+export const workflowApi = {
+  inbox: (params) => api.get("/reviews/inbox", { params }).then((r) => r.data),
+  forImage: (imageId) => api.get(`/images/${imageId}/workflow`).then((r) => r.data),
+  review: (imageId, { decision, note, stageUpdate }) =>
+    api.post(`/images/${imageId}/review`, { decision, note: note || null, stage_update: stageUpdate || null })
+      .then((r) => r.data),
+  submissions: (params) => api.get("/me/submissions", { params }).then((r) => r.data),
+  timeline: (areaId, order) => api.get(`/areas/${areaId}/timeline`, { params: { order } }).then((r) => r.data),
+  progress: (projectId) => api.get(`/projects/${projectId}/progress`).then((r) => r.data),
+  delays: (projectId) => api.get(`/projects/${projectId}/delays`).then((r) => r.data),
+  setPlan: (areaId, stage, plan) => api.patch(`/areas/${areaId}/stages/${stage}/plan`, plan).then((r) => r.data.stage),
+};
+
+export const notificationsApi = {
+  list: (params) => api.get("/notifications", { params }).then((r) => r.data),
+  unreadCount: () => api.get("/notifications/unread-count").then((r) => r.data.unread_count),
+  read: (id) => api.post(`/notifications/${id}/read`).then((r) => r.data.notification),
+  readAll: () => api.post("/notifications/read-all").then((r) => r.data.marked),
+};

@@ -315,7 +315,7 @@ def test_every_member_role_can_upload(client, site):
 def test_review_permissions(client, site):
     img_id = upload(client, site, current=make_image()).get_json()["images"][0]["id"]
     url = f"/api/images/{img_id}/status"
-    assert_error(client.patch(url, headers=site["h"]["eng"], json={"status": "approved"}), 403, "FORBIDDEN")
+    # Module 6: Site Engineers may review photos; Workers may not (and only see their own photos)
     assert_error(client.patch(url, headers=site["h"]["worker"], json={"status": "approved"}), 403, "FORBIDDEN")
     assert_error(client.patch(url, headers=site["h"]["pm"], json={"status": "analysed"}), 422, "VALIDATION_ERROR")
 
@@ -325,7 +325,7 @@ def test_review_permissions(client, site):
     detail = client.get(f"/api/images/{img_id}", headers=site["h"]["pm"]).get_json()
     assert detail["permissions"]["can_review"] is True
     detail = client.get(f"/api/images/{img_id}", headers=site["h"]["eng"]).get_json()
-    assert detail["permissions"]["can_review"] is False
+    assert detail["permissions"]["can_review"] is True
 
 
 # ------------------------------------------------------- history / other ----

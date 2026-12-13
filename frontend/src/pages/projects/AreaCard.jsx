@@ -67,6 +67,7 @@ export default function AreaCard({ area, permissions, onChanged }) {
       <button className="area-head" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <span className="area-name">{area.name}</span>
         <span className="muted small">{AREA_TYPE_LABELS[area.area_type]}</span>
+        {area.delayed_stage_count > 0 && <span className="badge delay-badge">⚠ {area.delayed_stage_count} delayed</span>}
         <span className="area-progress"><ProgressBar value={area.progress_percent} label={`${area.name} progress`} /></span>
         <span className="chevron">{open ? "▲" : "▼"}</span>
       </button>
@@ -110,6 +111,7 @@ export default function AreaCard({ area, permissions, onChanged }) {
 
           <div className="area-actions">
             <Link to={`/areas/${area.id}/images`} className="btn btn-sm btn-light">Photo history</Link>
+            <Link to={`/areas/${area.id}/timeline`} className="btn btn-sm btn-light">Timeline</Link>
             <Link to={`/upload?project=${area.project_id}&area=${area.id}`} className="btn btn-sm">Upload photos</Link>
           </div>
           {permissions.can_manage && (

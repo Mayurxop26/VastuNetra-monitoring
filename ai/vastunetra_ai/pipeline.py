@@ -14,11 +14,12 @@ from .classify import StageClassifier, classify_views
 from .compare import compare
 from .confidence import assess
 from .config import AIConfig
-from .heatmap import render_heatmap
+from .heatmap import SURFACE_COLOURS, render_aligned_previous, render_heatmap, render_segmentation
 from .preprocess import prepare
 from .progress import progress_between
 from .segment import Segmenter
 from .stages import STAGES
+from .surfaces import SURFACES
 from .utils import r
 
 
@@ -34,6 +35,9 @@ class AnalysisOutput:
     change_regions: list
     heatmap_png: bytes
     model_versions: dict
+    aligned_previous_jpg: bytes | None = None   # previous photo warped onto the current frame (slider view)
+    segmentation_png: bytes | None = None       # surface groups of the current photo (overlay)
+    overlay_size: tuple | None = None           # (width, height) of both images above
     raw: dict = field(default_factory=dict)   # every intermediate number, JSON-safe
 
 
@@ -82,6 +86,8 @@ class AnalysisPipeline:
                       quality_prev=prev.quality["quality_score"], quality_cur=cur.quality["quality_score"],
                       progress=progress, threshold=cfg.confidence_threshold)
         heatmap = timed("heatmap", render_heatmap, cur.rgb, change.change_map, change.regions)
+        aligned_jpg = timed("heatmap", render_aligned_previous, alignment.aligned_previous, alignment.valid_mask)
+        seg_png = timed("heatmap", render_segmentation, cur.rgb, cur_seg.labels, SURFACES)
 
         raw = {
             "images": {
@@ -92,7 +98,8 @@ class AnalysisPipeline:
             },
             "alignment": {"success": alignment.success, "score": alignment.score, "reason": alignment.reason,
                           "homography": alignment.homography, **alignment.metrics},
-            "segmentation": {"previous": prev_seg.fractions, "current": cur_seg.fractions},
+            "segmentation": {"previous": prev_seg.fractions, "current": cur_seg.fractions,
+                             "legend": {name: "#%02x%02x%02x" % SURFACE_COLOURS[name] for name in SURFACES}},
             "comparison": {"ssim_mean": change.ssim_mean, "changed_fraction": change.changed_fraction,
                            "threshold": change.threshold, "surfaces": change.surfaces, "notes": change.notes},
             "classification": {
@@ -113,6 +120,9 @@ class AnalysisPipeline:
             message=conf["message"],
             change_regions=r(change.regions),
             heatmap_png=heatmap,
+            aligned_previous_jpg=aligned_jpg,
+            segmentation_png=seg_png,
+            overlay_size=(int(cur.rgb.shape[1]), int(cur.rgb.shape[0])),
             model_versions=self.model_versions(),
             raw=r(raw),
         )

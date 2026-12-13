@@ -39,6 +39,8 @@ def get_image_for(user: User, image_id: int, need: str = "can_view") -> tuple[Si
         _, perms = project_service.get_project_for(user, image.project_id, need)
     except NotFound:
         raise NotFound("Image not found.")
+    if not project_service.can_see_image(user, perms, image):
+        raise NotFound("Image not found.")
     return image, perms
 
 
@@ -49,6 +51,8 @@ def get_report_for(user: User, report_id: int, need: str = "can_view") -> tuple[
     try:
         _, perms = project_service.get_project_for(user, report.project_id, need)
     except NotFound:
+        raise NotFound("Authenticity report not found.")
+    if not project_service.can_see_image(user, perms, report.image):
         raise NotFound("Authenticity report not found.")
     return report, perms
 
@@ -192,6 +196,9 @@ def run_job(job: AnalysisJob, checker) -> AnalysisJob:
         audit_service.log(None, "authenticity.report_created", "image", image.id, image.project_id,
                           report_id=report.id, verdict=out.verdict, score=out.score,
                           triggered=out.summary.get("triggered", []))
+        from . import notification_service
+
+        notification_service.on_authenticity_report(report)
         db.session.commit()
     except Exception as exc:  # noqa: BLE001 - recorded, never hidden
         logger.exception("Authenticity job %s failed", job.id)
@@ -236,6 +243,10 @@ def review(user: User, report: AuthenticityReport, decision: str, note: str | No
     audit_service.log(user, f"authenticity.review_{decision}", "image", image.id, image.project_id,
                       report_id=report.id, verdict=report.verdict, note=note,
                       image_status_before=previous_status, image_status_after=image.status)
+    if decision == "rejected" and previous_status != "flagged":
+        from . import notification_service
+
+        notification_service.on_photo_rejected(user, image, f"Authenticity review: {note}")
     db.session.commit()
     return report
 

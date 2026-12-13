@@ -110,6 +110,8 @@ class AreaStage(db.Model):
         db.CheckConstraint(_in("stage", STAGES), name="valid_stage"),
         db.CheckConstraint(_in("status", STAGE_STATUSES), name="valid_stage_status"),
         db.CheckConstraint("weight_percent >= 0 AND weight_percent <= 100", name="weight_range"),
+        db.CheckConstraint("planned_end IS NULL OR planned_start IS NULL OR planned_end >= planned_start",
+                           name="planned_end_after_start"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -120,6 +122,11 @@ class AreaStage(db.Model):
     weight_percent = db.Column(db.Integer, nullable=False)
     updated_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    # Module 6 - planned dates are entered by a PM; actual dates are recorded from status changes (site local date).
+    planned_start = db.Column(db.Date, nullable=True)
+    planned_end = db.Column(db.Date, nullable=True)
+    actual_start = db.Column(db.Date, nullable=True)
+    actual_end = db.Column(db.Date, nullable=True)
 
     area = db.relationship("SiteArea", back_populates="stages")
 

@@ -60,6 +60,9 @@ class AuditLog(db.Model):
     entity_type = db.Column(db.String(40), nullable=False)
     entity_id = db.Column(db.Integer, nullable=False)
     project_id = db.Column(db.Integer, db.ForeignKey("projects.id"), nullable=True)
+    # Module 6: plain (non-FK) references so the per-photo history and area timeline can be queried
+    area_id = db.Column(db.Integer, nullable=True, index=True)
+    image_id = db.Column(db.Integer, nullable=True, index=True)
     details = db.Column(JSONType, nullable=False, default=dict)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
 

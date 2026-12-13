@@ -236,3 +236,33 @@ def test_single_image_confidence_bounds():
     high, _ = single_image_confidence(_cls(p=0.9, margin=0.8), 1.0)
     low, comps = single_image_confidence(_cls(p=0.15, margin=0.01, agreement=0.3), 0.2)
     assert high > 0.9 and low < 0.3 and set(comps) == {"classification", "view_agreement", "image_quality"}
+
+
+def test_pipeline_saves_slider_and_segmentation_images(cfg):
+    """Module 6 viewer: aligned previous photo + segmentation overlay, both in the current photo's frame."""
+    from vastunetra_ai.heatmap import SURFACE_COLOURS
+
+    base = textured_scene(8)
+    shifted = np.roll(base, 12, axis=1)                                   # camera moved a little
+    out = AnalysisPipeline(HalfWallSegmenter(), ColourRuleClassifier(), cfg).run(to_jpeg(base), to_jpeg(shifted),
+                                                                                  WEIGHTS)
+    w, h = out.overlay_size
+    aligned = cv2.imdecode(np.frombuffer(out.aligned_previous_jpg, np.uint8), cv2.IMREAD_COLOR)
+    seg = cv2.cvtColor(cv2.imdecode(np.frombuffer(out.segmentation_png, np.uint8), cv2.IMREAD_COLOR),
+                       cv2.COLOR_BGR2RGB)
+    assert aligned.shape[:2] == (h, w) and seg.shape[:2] == (h, w)
+    legend = out.raw["segmentation"]["legend"]
+    assert legend["wall"] == "#%02x%02x%02x" % SURFACE_COLOURS["wall"]
+    # the stub labels the top half "wall": its overlay must lean to the wall colour, the bottom half must not
+    wall = np.array(SURFACE_COLOURS["wall"], float)
+    top = np.abs(seg[: h // 2 - 5].reshape(-1, 3).mean(0) - wall).sum()
+    bottom = np.abs(seg[h // 2 + 5:].reshape(-1, 3).mean(0) - wall).sum()
+    assert top < bottom
+    # alignment undoes the shift: the aligned previous matches the current photo better than the raw previous
+    cur_small = cv2.resize(shifted, (w, h))
+    raw_small = cv2.resize(base, (w, h))
+    aligned_rgb = cv2.cvtColor(aligned, cv2.COLOR_BGR2RGB)
+    inner = (slice(20, h - 20), slice(40, w - 40))
+    err_aligned = np.abs(aligned_rgb[inner].astype(int) - cur_small[inner]).mean()
+    err_raw = np.abs(raw_small[inner].astype(int) - cur_small[inner]).mean()
+    assert err_aligned < err_raw

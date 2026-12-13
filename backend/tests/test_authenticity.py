@@ -225,9 +225,11 @@ def test_audit_log_endpoints_and_immutability(client, site, pair):  # noqa: F811
     actions = [e["action"] for e in log["items"]]
     assert actions[:2] == ["image.flagged", "authenticity.check_requested"]
     assert actions.count("authenticity.report_created") == 2
-    assert log["items"][-1]["actor"]["name"] == "System (AI worker)"
+    assert log["items"][-1]["action"] == "image.uploaded"          # Module 6: uploads are logged too
+    created = [e for e in log["items"] if e["action"] == "authenticity.report_created"]
+    assert all(e["actor"]["name"] == "System (AI worker)" for e in created)
     filtered = client.get(f"/api/projects/{site['pid']}/audit-log?action=image.", headers=site["h"]["pm"]).get_json()
-    assert [e["action"] for e in filtered["items"]] == ["image.flagged"]
+    assert [e["action"] for e in filtered["items"]] == ["image.flagged", "image.uploaded", "image.uploaded"]
     assert_error(client.get(f"/api/projects/{site['pid']}/audit-log", headers=site["h"]["eng"]), 403)
     assert_error(client.get("/api/audit-log", headers=site["h"]["pm"]), 403)
     assert client.get("/api/audit-log", headers=site["h"]["admin"]).get_json()["total"] == len(actions)

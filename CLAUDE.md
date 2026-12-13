@@ -38,8 +38,8 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 | 3 | Image upload & storage (validation, EXIF, thumbnails, comparisons) | ✅ Done |
 | 4 | AI progress detection | ✅ Done |
 | 5 | Image authenticity (manipulation / AI-generated detection) | ✅ Done |
-| 6 | Progress monitoring (previous vs current comparison, timeline) | ⏳ Next |
-| 7 | Finance | – |
+| 6 | Progress monitoring (previous vs current comparison, timeline) | ✅ Done |
+| 7 | Finance | ⏳ Next |
 | 8 | Dashboard & reports | – |
 
 ## Hard rules (always follow)
@@ -107,6 +107,23 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     engine for. Tests inject `AI_AUTHENTICITY_FACTORY` / `AI_PIPELINE_FACTORY`.
   - Projects have optional `latitude/longitude/site_radius_m` (manual entry, no geocoding).
   - `ai/scripts/authenticity_check.py ai/test_photos` runs real checks on the user's photos + edited variants.
+- **Progress monitoring (Module 6)** – details in `docs/WORKFLOW.md`.
+  - Photo step (`ai_analysis`, `authenticity_check`, `authenticity_review`, `site_review`, `approved`, `rejected`) is
+    computed from rows, never stored. Site review (`POST /images/<id>/review`) by effective Site Engineer+; reject
+    needs a note; blocked while authenticity review pending; optional stage update pre-filled from the AI suggestion
+    (detected stage → in_progress if not started) – a person confirms, the AI never changes stages. `verified` stays PM/Admin.
+  - **Engineers may now approve/flag photos** (changed Module 3 rule). **Workers see only their own photos** everywhere
+    (`project_service.can_see_image/can_see_comparison`; others → 404; baseline returned without the photo).
+  - Every step audited (`image.uploaded`, `analysis.completed/failed`, `image.approved/flagged`, `stage.status_changed`,
+    `stage.plan_changed`); `audit_log` has `area_id`/`image_id`. `audit_service.log(..., image_id=, area_id=)`.
+  - Roll-up: Verified % (verified stages only), Reported % (Module 2 formula), AI-estimated % (latest non-rejected
+    result per area; areas without one excluded, never 0; project carries coverage + "Requires manual verification").
+  - Stage planned dates (PM) + actual dates from status changes (site date, `SITE_UTC_OFFSET`); delay states
+    late_start / overdue / completed_late via `project_service.stage_delay`.
+  - Notifications table (dedupe key per user): upload_to_review (Engineers+PMs), suspicious_image (PMs),
+    stage_delayed (PMs+Engineers), photo_rejected (uploader). Admins only as fallback (they are never members).
+    Delay check hourly in `flask ai-worker` and `flask check-delays`.
+  - Viewer: AI pipeline 0.6.0 also saves `aligned_previous_jpg` + `segmentation_png`; older results → `NOT_AVAILABLE`.
 
 ## Layout
 ```
@@ -154,20 +171,23 @@ cd backend; flask ai-worker            # or: flask ai-worker --once
 python ai/scripts/evaluate.py my_photos [--model siglip]
 # authenticity checks on your own photos (ai/test_photos/real/*.jpg, optional ai_generated/)
 python ai/scripts/authenticity_check.py ai/test_photos
+# stage-delay notifications (also runs hourly inside flask ai-worker)
+cd backend; flask check-delays
 
 # after changing models
 cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–5 complete: 151 backend, 32 frontend, 46 AI tests (3 use the real models), all passing.
+- Modules 1–6 complete: 188 backend, 46 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
-  project coordinates, phash). Autogenerate misses CHECK constraints – add them by hand.
+  project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs).
+  Autogenerate misses CHECK constraints – add them by hand.
   Note: Alembic autogenerate writes `Text()` for JSONB columns – change it to `sa.Text()`.
 - Python 3.12 venv at `.venv`. PostgreSQL is **not yet installed** on the dev machine; tests use SQLite.
 - AI installed: torch 2.15 CPU, transformers 5.27, OpenCV 5.1, scikit-image 0.26; models downloaded to `ai/models_cache`.
   transformers 5 has no `config._commit_hash` → revisions read from the cache's `refs/main` (`utils.model_revision`).
   Real pipeline ≈ 3 s/pair warm on the dev laptop.
 - Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. No real site photos tested yet (`ai/test_photos/` empty).
-- Next: Module 6 (progress monitoring) – plan first, wait for approval.
+- Next: Module 7 (finance) – plan first, wait for approval.

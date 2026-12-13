@@ -2,9 +2,10 @@
 from .analysis import AnalysisJob, AnalysisResult
 from .authenticity import AuditLog, AuthenticityReport
 from .image import Comparison, SiteImage
+from .notification import Notification
 from .project import AreaStage, Project, ProjectMember, SiteArea
 from .token_blocklist import TokenBlocklist
 from .user import User
 
 __all__ = ["User", "TokenBlocklist", "Project", "SiteArea", "AreaStage", "ProjectMember", "SiteImage", "Comparison",
-           "AnalysisJob", "AnalysisResult", "AuthenticityReport", "AuditLog"]
+           "AnalysisJob", "AnalysisResult", "AuthenticityReport", "AuditLog", "Notification"]

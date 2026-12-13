@@ -11,6 +11,9 @@ import ProjectFormPage from "./pages/projects/ProjectFormPage";
 import AreaGalleryPage from "./pages/images/AreaGalleryPage";
 import UploadPage from "./pages/images/UploadPage";
 import ReviewQueuePage from "./pages/review/ReviewQueuePage";
+import ReviewInboxPage from "./pages/review/ReviewInboxPage";
+import AreaTimelinePage from "./pages/images/AreaTimelinePage";
+import MySubmissionsPage from "./pages/images/MySubmissionsPage";
 import { ROLES } from "./utils/roles";
 
 export default function App() {
@@ -25,6 +28,11 @@ export default function App() {
         <Route path="projects/:id" element={<ProjectDetailPage />} />
         <Route path="upload" element={<UploadPage />} />
         <Route path="areas/:areaId/images" element={<AreaGalleryPage />} />
+        <Route path="areas/:areaId/timeline" element={<AreaTimelinePage />} />
+        <Route path="my-submissions" element={<MySubmissionsPage />} />
+        <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]} />}>
+          <Route path="reviews" element={<ReviewInboxPage />} />
+        </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />}>
           <Route path="projects/new" element={<ProjectFormPage />} />
           <Route path="projects/:id/edit" element={<ProjectFormPage />} />

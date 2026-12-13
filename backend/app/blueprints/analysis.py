@@ -50,3 +50,23 @@ def heatmap(result_id: int):
     response = send_file(io.BytesIO(svc.read_heatmap(result)), mimetype="image/png", max_age=0)
     response.headers["Cache-Control"] = "private, max-age=3600"
     return response
+
+
+@bp.get("/analysis/results/<int:result_id>/aligned-previous")
+@jwt_required()
+def aligned_previous(result_id: int):
+    """Module 6: the previous photo warped onto the current photo's frame (before/after slider)."""
+    result = svc.get_result_for(current_user, result_id)
+    response = send_file(io.BytesIO(svc.read_viewer_image(result, "aligned")), mimetype="image/jpeg", max_age=0)
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
+@bp.get("/analysis/results/<int:result_id>/segmentation")
+@jwt_required()
+def segmentation(result_id: int):
+    """Module 6: surface groups of the current photo as a colour overlay."""
+    result = svc.get_result_for(current_user, result_id)
+    response = send_file(io.BytesIO(svc.read_viewer_image(result, "segmentation")), mimetype="image/png", max_age=0)
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    return response

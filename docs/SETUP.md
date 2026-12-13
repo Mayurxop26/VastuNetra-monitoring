@@ -86,6 +86,16 @@ python ai/scripts/authenticity_check.py ai/test_photos
 ```
 To use the GPS check, edit a project and enter its site latitude/longitude (copy them from a map app).
 
+## Progress monitoring (Module 6)
+- `cd backend; flask db upgrade` adds stage dates, notifications and the viewer-image columns.
+- The AI worker also checks for delayed stages every `DELAY_CHECK_INTERVAL_MINUTES` (default 60). Without the
+  worker running, run the check yourself or schedule it (Windows Task Scheduler):
+  ```powershell
+  cd backend; flask check-delays
+  ```
+- `SITE_UTC_OFFSET` (default `+05:30`) decides "today" for stage dates and delays.
+- Comparisons analysed before Module 6 have no slider/segmentation images: press "Re-run analysis" on them.
+
 ## Photo uploads (Module 3)
 - Photos are stored under `uploads/` (git-ignored) unless `UPLOAD_FOLDER` is set in `.env`.
 - Limits are configurable in `.env`: `MAX_IMAGE_MB`, `MIN_IMAGE_LONG_SIDE`, `MIN_IMAGE_SHORT_SIDE`.

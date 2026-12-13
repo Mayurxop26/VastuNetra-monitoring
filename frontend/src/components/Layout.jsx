@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_LABELS, ROLES, navItemsFor } from "../utils/roles";
+import NotificationBell from "./NotificationBell";
 
 /** Role-aware layout. Workers get a deliberately minimal, large-button UI. */
 export default function Layout() {
@@ -19,6 +20,8 @@ export default function Layout() {
           <Link to="/projects" className="worker-brand">VastuNetra</Link>
           <span className="worker-name">{user.name}</span>
           <Link to="/upload" className="btn btn-big">Upload photo</Link>
+          <Link to="/my-submissions" className="btn btn-big btn-light">My photos</Link>
+          <NotificationBell big />
           <button className="btn btn-big btn-light" onClick={handleLogout}>Log out</button>
         </header>
         <main className="worker-main">
@@ -31,7 +34,10 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Link to="/projects" className="brand">VastuNetra</Link>
+        <div className="brand-row">
+          <Link to="/projects" className="brand">VastuNetra</Link>
+          <NotificationBell />
+        </div>
         <nav aria-label="Main">
           {navItemsFor(user.role).map((item) => (
             <NavLink key={item.to} to={item.to} end className="nav-link">

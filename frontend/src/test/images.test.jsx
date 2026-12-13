@@ -14,10 +14,22 @@ vi.mock("../api", () => ({
     forImage: vi.fn(() => Promise.resolve({ image_id: 7, job: null, report: null,
       permissions: { can_rerun: false, can_review: false, can_see_details: true } })),
   },
+  workflowApi: { forImage: vi.fn(), review: vi.fn() },
 }));
 
 // eslint-disable-next-line import/first
-import { imagesApi } from "../api";
+import { imagesApi, workflowApi } from "../api";
+
+const workflowFor = (canReview, step = "site_review") => ({
+  image_id: 7,
+  workflow: { step, label: "Waiting for site review", can_approve: true, authenticity: null,
+              ai: { state: "not_applicable" },
+              steps: [{ key: "uploaded", label: "Uploaded", state: "done" }] },
+  ai_suggestion: canReview ? { available: false, reason: "No earlier photo." } : null,
+  stages: canReview ? [{ stage: "brickwork", label: "Brickwork", status: "not_started" }] : null,
+  history: [],
+  permissions: { can_review: canReview, can_verify_stages: false },
+});
 // eslint-disable-next-line import/first
 import { ImageModal } from "../pages/images/AreaGalleryPage";
 
@@ -92,21 +104,32 @@ describe("ImageModal", () => {
     file_url: "/api/images/7/file", exif: {},
   };
 
-  it("shows unknown metadata honestly and hides review for non-managers", async () => {
+  it("shows unknown metadata honestly and hides review for non-reviewers", async () => {
     imagesApi.get.mockResolvedValue({ image, permissions: { can_review: false } });
+    workflowApi.forImage.mockResolvedValue(workflowFor(false));
     render(<ImageModal imageId={7} onClose={() => {}} />);
     expect(await screen.findByText("Unknown (no EXIF time)")).toBeInTheDocument();
     expect(screen.getByText("No EXIF metadata in this photo.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 
-  it("lets managers approve", async () => {
+  it("lets reviewers approve through the site review", async () => {
     imagesApi.get.mockResolvedValue({ image, permissions: { can_review: true } });
-    imagesApi.review.mockResolvedValue({ ...image, status: "approved" });
+    workflowApi.forImage.mockResolvedValue(workflowFor(true));
+    workflowApi.review.mockResolvedValue({});
     const onChanged = vi.fn();
     render(<ImageModal imageId={7} onClose={() => {}} onChanged={onChanged} />);
     await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
-    expect(imagesApi.review).toHaveBeenCalledWith(7, "approved", "");
+    expect(workflowApi.review).toHaveBeenCalledWith(7, { decision: "approved", note: "", stageUpdate: null });
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it("lets reviewers change an earlier decision", async () => {
+    imagesApi.get.mockResolvedValue({ image: { ...image, status: "approved" }, permissions: { can_review: true } });
+    workflowApi.forImage.mockResolvedValue(workflowFor(true, "approved"));
+    imagesApi.review.mockResolvedValue({ ...image, status: "flagged" });
+    render(<ImageModal imageId={7} onClose={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Flag" }));
+    expect(imagesApi.review).toHaveBeenCalledWith(7, "flagged", "");
   });
 });

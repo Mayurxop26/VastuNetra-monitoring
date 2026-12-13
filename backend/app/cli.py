@@ -63,7 +63,22 @@ def register_cli(app):
                        "reported as an error and verdicts lean to 'Inconclusive'.")
         click.echo(f"Models ready in {time.perf_counter() - started:.1f}s. Waiting for jobs (Ctrl+C to stop).")
 
+        from .services import notification_service
+
+        delay_every = max(1, app.config.get("DELAY_CHECK_INTERVAL_MINUTES", 60)) * 60
+        next_delay_check = 0.0
         while True:
+            if not once and time.monotonic() >= next_delay_check:
+                # Module 6: stage-delay notifications, checked once an hour while the worker runs
+                try:
+                    out = notification_service.check_delays()
+                    if out["notifications_created"]:
+                        click.echo(f"Delay check: {out['delayed']} delayed stage(s), "
+                                   f"{out['notifications_created']} notification(s) sent.")
+                except Exception as exc:  # noqa: BLE001 - never stop the worker for this
+                    db.session.rollback()
+                    click.echo(f"Delay check failed: {type(exc).__name__}: {exc}")
+                next_delay_check = time.monotonic() + delay_every
             job = analysis_service.process_next(pipeline, checker)
             if job is not None:
                 if job.kind == "authenticity":
@@ -85,6 +100,15 @@ def register_cli(app):
                 return
             db.session.remove()
             time.sleep(poll)
+
+    @app.cli.command("check-delays")
+    def check_delays():
+        """Send notifications for stages that started late or are overdue (safe to run repeatedly)."""
+        from .services import notification_service
+
+        out = notification_service.check_delays()
+        click.echo(f"{out['date']}: checked {out['checked']} planned stage(s), {out['delayed']} delayed, "
+                   f"{out['notifications_created']} new notification(s).")
 
     @app.cli.command("create-tables")
     def create_tables():

@@ -376,11 +376,13 @@ Query: `page`, `per_page`, `stage`, `status`. Paginated image objects (without `
 The original file (exact uploaded bytes, original MIME type) or the JPEG thumbnail (longest side 400 px, EXIF rotation applied).
 `Cache-Control: private, max-age=3600`. `404 FILE_MISSING` if the file is gone from storage.
 
-### `PATCH /images/<id>/status` (Admin / PM)
+### `PATCH /images/<id>/status` (Site Engineer, PM, Admin – Module 6; was Admin / PM)
 `{"status": "approved" | "flagged", "note": "optional, ≤500 chars"}` → `200 {"image": {...}}`.
 `analysed` cannot be set by people (`422`).
 Module 5: approving returns `409 AUTHENTICITY_REVIEW_PENDING` while the photo's latest authenticity report is
 waiting for review. Every change is written to the audit log (`image.approved` / `image.flagged`).
+Module 6: the normal path is `POST /images/<id>/review`; this endpoint stays for changing an earlier decision.
+Flagging notifies the uploader.
 
 ### Comparison object
 ```json
@@ -480,6 +482,12 @@ per-view class probabilities, the confidence breakdown and per-step timings).
 PNG change heatmap (current photo with the change map overlaid and numbered region boxes).
 `404 FILE_MISSING` if the file is gone from storage.
 
+### `GET /analysis/results/<id>/aligned-previous` · `GET /analysis/results/<id>/segmentation` (Module 6)
+JPEG: the previous photo warped onto the current photo's frame (slider). PNG: surface groups of the current photo
+as a colour overlay. Both have the size in the result's `overlay_size`. `404 NOT_AVAILABLE` for results analysed
+before Module 6 (re-run the analysis). The result object gained `aligned_previous_url`, `segmentation_url`
+(null when not available), `segmentation_legend` (`{"wall": "#e67e22", ...}`) and `overlay_size` (`[w, h]`).
+
 `kind` is `progress` (Module 4, `comparison_id` set) or `authenticity` (Module 5, `image_id` set).
 
 ---
@@ -569,4 +577,118 @@ The log is append-only: there is no endpoint to change it, and the database laye
 
 ### `GET /audit-log` (Admin)
 The same, across all projects.
+
+---
+
+## Module 6 – Progress monitoring
+
+Flow, formulas, delay rules and notification recipients: `docs/WORKFLOW.md`.
+
+### Changes to earlier modules
+- **Workers see only their own photos.** For an effective Worker, `GET /areas/<id>/images` lists only their uploads;
+  other photos (`/images/<id>`, file, thumbnail, authenticity, workflow), comparisons and analysis results whose
+  photos are not theirs return `404`. `GET /areas/<id>/comparisons` is filtered the same way.
+  `GET /areas/<id>/baseline` returns `{"image": {"id": null, "stage", "stage_label", "uploaded_at",
+  "thumbnail_url": null, "hidden": true}}` when the baseline is someone else's photo.
+- Site Engineers may approve/flag photos (`permissions.can_review` in `GET /images/<id>` follows this).
+- Stage objects gained `planned_start`, `planned_end`, `actual_start`, `actual_end` (dates or null) and
+  `delay` (`{"state", "delayed", "days", "label"}` – states `no_plan`, `on_track`, `late_start`, `overdue`,
+  `completed_late`, `completed_on_time`). Areas and projects gained `verified_progress_percent` and
+  `delayed_stage_count`.
+- `PATCH /areas/<id>/stages/<stage>` records actual dates and writes `stage.status_changed` to the audit log.
+- Audit entries gained `area_id` and `image_id`. New actions: `image.uploaded`, `analysis.completed`,
+  `analysis.failed`, `stage.status_changed`, `stage.plan_changed`.
+
+### Workflow object (per photo)
+```json
+{"step": "site_review", "label": "Waiting for site review", "can_approve": true,
+ "steps": [{"key": "uploaded", "label": "Uploaded", "state": "done"},
+           {"key": "ai_analysis", "label": "AI analysis", "state": "done", "state_label": "Done"},
+           {"key": "authenticity", "label": "Authenticity check", "state": "done", "state_label": "Done"},
+           {"key": "site_review", "label": "Site review", "state": "waiting", "state_label": "Waiting"}],
+ "ai": {"state": "done", "comparison_id": 4, "result_id": 9, "detected_stage": "plastering",
+        "confidence": 0.82, "needs_manual_review": false, "message": "Confidence above threshold."},
+ "authenticity": {"verdict": "authentic", "review_status": "not_required", "state": "checked"}}
+```
+`step`: `ai_analysis`, `authenticity_check`, `authenticity_review`, `site_review`, `approved`, `rejected`.
+AI `state`: `queued`, `running`, `done`, `failed`, `not_applicable` (no earlier photo), `not_run`.
+
+### `GET /images/<id>/workflow` (members; Workers only for their own photos)
+`{"image_id", "workflow", "ai_suggestion", "stages", "history", "permissions": {"can_review", "can_verify_stages"}}`.
+`ai_suggestion` and `stages` are null for people who cannot review. `ai_suggestion`:
+```json
+{"available": true, "stage": "plastering", "stage_label": "Plastering", "current_status": "not_started",
+ "suggested_status": "in_progress", "explanation": "...", "confidence": 0.45, "needs_manual_review": true,
+ "message": "Requires manual verification", "declared_stage": "brickwork", "matches_declared_stage": false,
+ "result_id": 9}
+```
+or `{"available": false, "reason": "..."}`. `history` = audit entries for the photo, oldest first (Workers do not
+see which authenticity checks fired).
+
+### `POST /images/<id>/review` (effective Site Engineer, PM, Admin)
+```json
+{"decision": "approved" | "rejected", "note": "required to reject, ≤500",
+ "stage_update": {"stage": "plastering", "status": "in_progress"} | null}
+```
+→ `200 {"image": {...}, "stage": {...} | null, "workflow": {...}}`.
+`422` missing note / bad stage / stage update on reject; `403` setting `verified` without PM/Admin (nothing is
+applied); `409 AUTHENTICITY_REVIEW_PENDING`; `409 ALREADY_REVIEWED`.
+
+### `GET /reviews/inbox` (Admin, PM, Site Engineer)
+Query: `step`, `project_id`, `page`, `per_page`. Photos not yet approved/rejected in projects where the user is an
+effective Site Engineer or higher (Admin: all), oldest first.
+`{"items": [{"image", "workflow", "project", "ai_suggestion"}], "counts_by_step": {"site_review": 3, ...},
+  "page", "per_page", "total", "pages"}`.
+
+### `GET /me/submissions`
+The current user's uploads, newest first, paginated: `{"items": [{"image", "workflow", "project"}], ...}`.
+
+### `GET /areas/<id>/timeline?order=asc|desc`
+```json
+{"area": {"id": 3, "name": "Bedroom 1", "project_id": 1}, "times": "Photo times are ...",
+ "items": [
+   {"type": "photo", "when": "2026-02-01T09:00", "when_source": "captured", "image": {...}, "workflow": {...}, "project": {...}},
+   {"type": "stage_change", "when": "2026-02-02T10:30", "when_source": "event", "stage": "brickwork",
+    "stage_label": "Brickwork", "status_before": "not_started", "status_after": "in_progress",
+    "via": "photo_review", "image_id": 7, "actor": "Priya"}]}
+```
+`when` is site-local time without a zone (`captured` = EXIF camera time, `uploaded` = upload time in site time).
+
+### `GET /projects/<id>/progress` (members)
+```json
+{"project_id": 1,
+ "project": {"verified_percent": 2.5, "reported_percent": 12.5, "delayed_stage_count": 1,
+             "ai_estimate": {"percent": 57.5, "areas_with_estimate": 1, "area_count": 2, "lowest_confidence": 0.82,
+                             "needs_manual_review": true, "message": "Requires manual verification",
+                             "reasons": ["Only 1 of 2 areas have an AI estimate."], "source": "ai_estimate"}},
+ "areas": [{"id": 3, "name": "Bedroom 1", "reported_percent": 25.0, "verified_percent": 5.0,
+            "stages": [{"...stage object", "factor": 0.5, "reported_contribution": 10.0, "verified_contribution": 0.0}],
+            "ai_estimate": {"percent": 57.5, "confidence": 0.82, "needs_manual_review": false, "message": "...",
+                            "detected_stage": "plastering", "result_id": 9, "comparison_id": 4, "photo_id": 12,
+                            "photo_uploaded_at": "...", "analysed_at": "...", "reason": null},
+            "delayed_stages": [{"stage": "foundation", "stage_label": "Foundation", "state": "overdue",
+                                "delayed": true, "days": 2, "label": "Overdue by 2 days"}]}],
+ "formulas": {"reported": "...", "verified": "...", "ai_estimate": "...", "project": "..."}}
+```
+An area without an AI estimate has `"ai_estimate": {"percent": null, "reason": "..."}`. Values illustrate the shape.
+
+### `GET /projects/<id>/delays` (members)
+`{"items": [stage object + "area_id", "area_name"], "total"}` – delayed stages only.
+
+### `PATCH /areas/<id>/stages/<stage>/plan` (Admin / PM)
+`{"planned_start": "2026-02-01" | null, "planned_end": "2026-02-20" | null}` → `200 {"stage": {...}}`.
+`422` if the end is before the start. Logged as `stage.plan_changed`.
+
+### Notifications (any logged-in user, own notifications only)
+- `GET /notifications?unread=true&page&per_page` → `{"items": [notification], ..., "unread_count"}`
+- `GET /notifications/unread-count` → `{"unread_count": 3}`
+- `POST /notifications/<id>/read` → `{"notification": {...}}` (`404` for someone else's)
+- `POST /notifications/read-all` → `{"marked": 2}`
+
+```json
+{"id": 4, "kind": "upload_to_review", "title": "New photo to review: Bedroom 1", "body": "...",
+ "link": "/reviews?image=12", "project_id": 1, "entity_type": "image", "entity_id": 12,
+ "read": false, "read_at": null, "created_at": "..."}
+```
+Kinds: `upload_to_review`, `suspicious_image`, `stage_delayed`, `photo_rejected`. `link` is a web-app path.
 

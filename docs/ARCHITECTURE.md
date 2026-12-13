@@ -23,7 +23,7 @@
 `create_app(config_name)` in `app/__init__.py` builds the app; configs are in `app/config.py`
 (`development`, `testing`, `production`), with secrets read from the root `.env`.
 
-## Data model (Modules 1–5)
+## Data model (Modules 1–6)
 ```
 users ──< project_members >── projects ──< site_areas ──< area_stages
   │                              │
@@ -48,6 +48,9 @@ site_areas ──< site_images ──< comparisons (previous_image_id, current_i
   ela_path, copymove_path, model_versions, review_status/decision/note, reviewed_by/at
 - `audit_log`: actor (null = AI worker), action, entity, project, details (JSONB) – append-only
 - `projects.latitude/longitude/site_radius_m`, `site_images.phash` (Module 5)
+- Module 6: `area_stages.planned_start/planned_end/actual_start/actual_end`; `analysis_results.aligned_path/
+  segmentation_path` (viewer images); `audit_log.area_id/image_id`; `notifications` (user, kind, title, body,
+  link, project, entity, dedupe_key unique per user, read_at)
 
 ## Image storage (Module 3)
 `StorageService` (`app/services/storage.py`) hides where files live. `LocalStorage` writes under
@@ -80,12 +83,30 @@ upload ──► authenticity job per photo ──► flask ai-worker ──► 
   position, paired photo's capture time, older photos for reuse) and stores the report.
 - `app/services/audit_service.py` writes audit entries in the same transaction as the change they describe.
 
+## Progress monitoring (Module 6)
+Details: `docs/WORKFLOW.md`.
+```
+upload ─► AI analysis ─► authenticity ─► (authenticity review) ─► site review ─► approve + optional stage update
+   │ image.uploaded      analysis.*        authenticity.*           image.approved/flagged, stage.status_changed
+   └──────────────────────────── every step in audit_log (user, time, image_id, area_id) ─────────────────────┘
+```
+- `workflow_service`: the photo's step (computed from jobs/results/reports, never stored), AI stage suggestion,
+  site review, inbox, timeline, submissions, history.
+- `progress_service`: stage → area → project roll-up with Verified %, Reported % and AI-estimated % kept apart.
+- `notification_service`: recipients, dedupe, hourly delay check (inside `flask ai-worker`; also `flask check-delays`).
+- `project_service`: actual dates from status changes, `stage_delay()` rules, Worker visibility
+  (`can_see_image` / `can_see_comparison`, applied by every image, comparison, analysis and authenticity lookup).
+
 ## Frontend
 - `src/api/` axios client (token header, automatic refresh) + endpoint wrappers
 - `src/context/AuthContext.jsx` session state
 - `src/components/ProtectedRoute.jsx` login + role guard; `Layout.jsx` role-aware shell (simple Worker layout)
 - `src/pages/` Login, Register, admin/UserManagement, projects/(List, Detail, Form, AreaCard, MembersPanel),
-  images/(UploadPage, AreaGalleryPage + ImageModal)
+  images/(UploadPage, AreaGalleryPage + ImageModal, AreaTimelinePage, MySubmissionsPage),
+  review/(ReviewQueuePage = authenticity queue, ReviewInboxPage = photos to review),
+  projects/(ProgressPanel, SchedulePanel)
+- Module 6 components: `WorkflowPanel` (steps, site review, history), `ComparisonViewer` (slider / side by side,
+  heatmap and segmentation overlays), `NotificationBell` (unread count polled every 60 s)
 - `src/components/DropZone.jsx` drag-and-drop / camera capture (`capture="environment"`) with preview and pre-checks;
   `AuthImage.jsx` loads protected images as blobs
 
@@ -95,3 +116,6 @@ Module 2 progress is derived only from stage statuses entered by people and is l
 separately, with confidence, and low-confidence results must say "Requires manual verification".
 Module 4 does exactly this: AI results live in `analysis_results`, are labelled `progress_source: "ai_estimate"`,
 and never modify `area_stages`.
+Module 6 shows three figures side by side and never mixes them: Verified % (PM/Admin sign-off), Reported %
+(stage status) and AI-estimated % (with confidence and coverage). The AI only *suggests* a stage update during
+photo review; a person confirms it.
