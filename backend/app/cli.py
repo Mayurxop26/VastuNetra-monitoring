@@ -37,6 +37,55 @@ def register_cli(app):
         user = create_user(data["name"], data["email"], data["password"], ROLE_ADMIN)
         click.echo(f"Admin user created: {user.email}")
 
+    @app.cli.command("ai-worker")
+    @click.option("--once", is_flag=True, help="Process all queued jobs, then exit.")
+    @click.option("--poll", default=3.0, show_default=True, help="Seconds between queue checks.")
+    def ai_worker(once, poll):
+        """Run the AI analysis worker (loads the models once, processes queued jobs)."""
+        import time
+
+        from .services import analysis_service
+
+        requeued = analysis_service.requeue_running()
+        if requeued:
+            click.echo(f"Re-queued {requeued} job(s) left running by a previous worker.")
+        click.echo("Loading AI models (first run downloads them)...")
+        started = time.perf_counter()
+        from .services import authenticity_service
+
+        try:
+            pipeline = analysis_service.pipeline_factory()()
+            checker = authenticity_service.checker_factory()()
+        except Exception as exc:  # noqa: BLE001
+            raise click.ClickException(f"Could not load the AI pipeline: {type(exc).__name__}: {exc}")
+        if getattr(checker, "detector_error", None):
+            click.echo(f"WARNING: AI-image detector not available ({checker.detector_error}). Its signal will be "
+                       "reported as an error and verdicts lean to 'Inconclusive'.")
+        click.echo(f"Models ready in {time.perf_counter() - started:.1f}s. Waiting for jobs (Ctrl+C to stop).")
+
+        while True:
+            job = analysis_service.process_next(pipeline, checker)
+            if job is not None:
+                if job.kind == "authenticity":
+                    msg = f"Job {job.id} (authenticity, image {job.image_id}): {job.status}"
+                    if job.authenticity_report is not None:
+                        r = job.authenticity_report
+                        msg += f" - verdict={r.verdict} score={r.score:.2f} review={r.review_status}"
+                else:
+                    msg = f"Job {job.id} (comparison {job.comparison_id}): {job.status}"
+                    if job.result is not None:
+                        msg += (f" - stage={job.result.detected_stage} confidence={job.result.confidence:.2f}"
+                                f" review={job.result.needs_manual_review}")
+                if job.status == "failed":
+                    msg += f" - {job.error}"
+                click.echo(msg)
+                continue
+            if once:
+                click.echo("Queue empty.")
+                return
+            db.session.remove()
+            time.sleep(poll)
+
     @app.cli.command("create-tables")
     def create_tables():
         """Create tables directly (quick local SQLite use only; prefer `flask db upgrade`)."""

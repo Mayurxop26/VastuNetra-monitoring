@@ -54,10 +54,37 @@ cd backend; python -m pytest
 cd ..\frontend; npm test
 ```
 
-## AI dependencies (from Module 4)
+## AI (Module 4)
+One-time install (about 1 GB in total, CPU only – no GPU needed):
 ```powershell
-pip install -r ai/requirements.txt   # large download (PyTorch)
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build, much smaller than the default
+pip install -r ai/requirements.txt
+pip install -e ai                                                     # makes vastunetra_ai importable
+python ai/scripts/download_models.py --all                            # Mask2Former, CLIP, SigLIP, AI-image detector
+cd backend; flask db upgrade                                          # adds analysis + authenticity tables
 ```
+Run the **AI worker** in a third terminal next to the backend and frontend:
+```powershell
+cd backend; flask ai-worker          # loads the models once, then processes queued analyses
+flask ai-worker --once               # process everything queued, then exit
+```
+Without the worker, uploads still work; analyses simply stay `queued` until it runs.
+Settings in `.env`: `AI_AUTO_ANALYSE`, `AI_AUTO_AUTHENTICITY`, `AI_CONFIDENCE_THRESHOLD`, `AI_SEGMENTATION_MODEL`,
+`AI_CLASSIFIER_MODEL`, `AI_MODELS_DIR`.
+
+Measure accuracy on your own labelled photos (`my_photos/<stage>/*.jpg`):
+```powershell
+python ai/scripts/evaluate.py my_photos
+python ai/scripts/evaluate.py my_photos --model siglip
+```
+AI tests: `cd ai; python -m pytest` (the real-model tests are skipped if the models are not downloaded).
+
+Authenticity checks (Module 5) on your own photos – put genuine phone photos in `ai/test_photos/real/`
+(and optionally a few AI-generated images in `ai/test_photos/ai_generated/`; the folder is git-ignored):
+```powershell
+python ai/scripts/authenticity_check.py ai/test_photos
+```
+To use the GPS check, edit a project and enter its site latitude/longitude (copy them from a map app).
 
 ## Photo uploads (Module 3)
 - Photos are stored under `uploads/` (git-ignored) unless `UPLOAD_FOLDER` is set in `.env`.

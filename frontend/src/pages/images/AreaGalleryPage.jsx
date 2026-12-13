@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { imagesApi, projectsApi } from "../../api";
 import { errorMessage } from "../../api/client";
+import AnalysisPanel from "../../components/AnalysisPanel";
 import AuthImage from "../../components/AuthImage";
+import AuthenticityPanel, { VerdictBadge } from "../../components/AuthenticityPanel";
 import { Alert, Badge, Pagination } from "../../components/ui";
 import { IMAGE_STATUS_LABELS } from "../../utils/format";
 import { formatBytes } from "../../utils/imageCheck";
@@ -77,6 +79,9 @@ export default function AreaGalleryPage() {
                   <span>{img.stage_label}</span>
                   <Badge value={img.status} labels={IMAGE_STATUS_LABELS} />
                 </div>
+                {img.authenticity?.verdict && img.authenticity.verdict !== "authentic" && (
+                  <VerdictBadge badge={img.authenticity} compact />
+                )}
               </button>
             ))}
           </div>
@@ -98,7 +103,7 @@ export default function AreaGalleryPage() {
                 <AuthImage src={c.current_image.thumbnail_url} alt="Current" className="gallery-thumb" />
                 <div className="small">Current · {c.current_image.stage_label}</div>
               </button>
-              <div className="muted small">Analysis: {c.status.replace("_", " ")}</div>
+              <AnalysisPanel comparisonId={c.id} canStart={Boolean(project?.permissions?.can_update_stages)} />
             </div>
           ))}
         </section>
@@ -176,6 +181,11 @@ export function ImageModal({ imageId, onClose, onChanged }) {
                 <dt>SHA-256</dt><dd className="mono break">{img.sha256}</dd>
               </dl>
               {!img.has_exif && <div className="alert alert-warning small">No EXIF metadata in this photo.</div>}
+              <AuthenticityPanel imageId={img.id} onChanged={() => {
+                setError("");
+                imagesApi.get(imageId).then(setData).catch(() => {});
+                onChanged?.();
+              }} />
               {data.permissions.can_review && (
                 <div className="review-box">
                   <input placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />

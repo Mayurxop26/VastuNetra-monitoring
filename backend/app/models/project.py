@@ -57,6 +57,8 @@ class Project(db.Model):
         db.CheckConstraint(_in("status", PROJECT_STATUSES), name="valid_status"),
         db.CheckConstraint("budget >= 0", name="budget_non_negative"),
         db.CheckConstraint("end_date IS NULL OR end_date >= start_date", name="end_after_start"),
+        db.CheckConstraint("latitude IS NULL OR (latitude >= -90 AND latitude <= 90)", name="valid_latitude"),
+        db.CheckConstraint("longitude IS NULL OR (longitude >= -180 AND longitude <= 180)", name="valid_longitude"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -67,6 +69,10 @@ class Project(db.Model):
     end_date = db.Column(db.Date, nullable=True)
     budget = db.Column(db.Numeric(14, 2), nullable=False, default=0)
     status = db.Column(db.String(20), nullable=False, default="planning", index=True)
+    # Module 5: optional site position (entered by the PM, no geocoding service) for the GPS check.
+    latitude = db.Column(db.Float, nullable=True)
+    longitude = db.Column(db.Float, nullable=True)
+    site_radius_m = db.Column(db.Integer, nullable=False, default=500, server_default="500")
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)

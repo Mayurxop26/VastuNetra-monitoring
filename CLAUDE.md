@@ -36,9 +36,9 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 | 1 | Authentication & RBAC | ✅ Done |
 | 2 | Construction project management (projects, areas, stages, members) | ✅ Done |
 | 3 | Image upload & storage (validation, EXIF, thumbnails, comparisons) | ✅ Done |
-| 4 | AI progress detection | ⏳ Next |
-| 5 | Image authenticity (manipulation / AI-generated detection) | – |
-| 6 | Progress monitoring (previous vs current comparison, timeline) | – |
+| 4 | AI progress detection | ✅ Done |
+| 5 | Image authenticity (manipulation / AI-generated detection) | ✅ Done |
+| 6 | Progress monitoring (previous vs current comparison, timeline) | ⏳ Next |
 | 7 | Finance | – |
 | 8 | Dashboard & reports | – |
 
@@ -72,7 +72,41 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
   - Single photo → paired with the latest `approved` image of the same area (any stage); none → no comparison and an explicit reason.
   - Image statuses: `pending_analysis` → `analysed` (AI only, Module 4) / `flagged` / `approved` (people). Comparison statuses: `pending_analysis`, `analysed`, `failed`.
   - Areas with photos cannot be deleted (`409 AREA_HAS_IMAGES`). No image deletion yet (flag instead).
-  - Pillow only for now; add OpenCV in Module 4.
+  - Pillow in the backend; OpenCV/scikit-image/PyTorch live in `ai/`.
+- **AI analysis (Module 4)** – details and limitations in `docs/AI_PIPELINE.md`.
+  - `ai/vastunetra_ai/` (plain Python, no Flask): `preprocess` → `align` (ORB+RANSAC) → `segment` (Mask2Former) →
+    `compare` (SSIM + LAB diff, regions, per-surface colour/LBP texture) → `classify` (zero-shot CLIP; full image +
+    wall/floor crops; 8 stages + `not_construction`) → `progress` → `confidence`; `pipeline.AnalysisPipeline` runs it,
+    `registry.get_pipeline()` loads models once per process. Models: `facebook/mask2former-swin-tiny-ade-semantic`
+    (MIT), `openai/clip-vit-base-patch32` (MIT, default) or `google/siglip-base-patch16-224` (Apache). SegFormer
+    rejected (non-commercial licence). Weights cached in `ai/models_cache/` (git-ignored).
+  - AI progress = stage order rule (before detected 1.0, detected 0.5, after 0) × the area's planned weights, full table
+    + formula in the result. Labelled `progress_source: "ai_estimate"`; **never changes `area_stages`**.
+  - Confidence = weighted geometric mean of 6 components (rule-based, not calibrated); `needs_manual_review` when
+    below `AI_CONFIDENCE_THRESHOLD` (0.60), no stage recognised, or stage went backwards.
+  - Background jobs: DB queue (`analysis_jobs`) + separate process `flask ai-worker` (no Redis/Celery – Windows).
+    Uploads that create a comparison queue a job (`AI_AUTO_ANALYSE`). Failures → job `failed`, comparison `failed`,
+    **no result row**. Current image → `analysed` only if still `pending_analysis`. Re-runs keep history.
+  - Start analysis: effective role Site Engineer+; read: any member; non-members 404.
+  - Backend tests inject a stand-in pipeline via `app.config["AI_PIPELINE_FACTORY"]` (tests only).
+  - `ai/scripts/evaluate.py <folder>` (folder/<stage>/*.jpg) → accuracy, F1, confusion matrix, threshold table.
+- **Authenticity (Module 5)** – details/limitations in `docs/AI_PIPELINE.md` (Module 5 section).
+  - `ai/vastunetra_ai/authenticity/`: `metadata` (AI-generator marks, editor tags, modify vs capture, EXIF thumbnail
+    mismatch via own TIFF parser, missing EXIF (weak), capture–upload gap, pair order, GPS distance), `pixel` (ELA both
+    directions on luminance, Immerkær noise, JPEG grid), `copymove` (SIFT self-match + RANSAC + repetitive-texture
+    guard), `reuse` (DCT pHash + camera-noise residual correlation), `ai_detect`, `scoring`, `checker`.
+  - AI detector: `buildborderless/CommunityForensics-DeepfakeDet-ViT` (Park & Owens CVPR 2025, MIT), **pinned revision
+    `ac6ee457…`**, sigmoid = P(AI). Load failure → signal `error`, never a guess.
+  - Verdict: noisy-OR suspicion; `likely_manipulated` needs ≥0.70 AND (decisive signal OR ≥2 families);
+    `suspicious` if ≥0.35 OR anything fired except `missing_exif`; `authentic` needs coverage ≥0.8; else `inconclusive`.
+  - Non-authentic → `review_status=pending` → review queue (Admin all; PM own projects). Reject needs a note and sets the
+    image `flagged`. Module 3 approve → `409 AUTHENTICITY_REVIEW_PENDING` while pending. Re-check supersedes pending.
+    Workers see verdict only. Progress results show `photo_authenticity` + `warnings` for rejected photos.
+  - `audit_log` is append-only (ORM before_update/before_delete raise). `audit_service.log()` never commits by itself.
+  - Jobs: `analysis_jobs.kind` = progress | authenticity; `process_next(pipeline, checker)` only claims kinds it has an
+    engine for. Tests inject `AI_AUTHENTICITY_FACTORY` / `AI_PIPELINE_FACTORY`.
+  - Projects have optional `latitude/longitude/site_radius_m` (manual entry, no geocoding).
+  - `ai/scripts/authenticity_check.py ai/test_photos` runs real checks on the user's photos + edited variants.
 
 ## Layout
 ```
@@ -108,14 +142,32 @@ cd ..\frontend; npm run dev
 # tests (backend tests write uploads to a temp folder, never to uploads/)
 cd backend;  python -m pytest          # backend
 cd frontend; npm test                  # frontend
+cd ai;       python -m pytest          # AI pipeline (real-model tests skip if models not downloaded)
+
+# AI (Module 4) one-time: CPU torch, AI libs, package, models (~1 GB)
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r ai/requirements.txt; pip install -e ai
+python ai/scripts/download_models.py --all
+# AI worker (3rd terminal; analyses stay "queued" without it)
+cd backend; flask ai-worker            # or: flask ai-worker --once
+# accuracy on labelled photos (my_photos/<stage>/*.jpg)
+python ai/scripts/evaluate.py my_photos [--model siglip]
+# authenticity checks on your own photos (ai/test_photos/real/*.jpg, optional ai_generated/)
+python ai/scripts/authenticity_check.py ai/test_photos
 
 # after changing models
 cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–3 complete: 119 backend tests, 22 frontend tests, all passing.
-- Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons).
+- Modules 1–5 complete: 151 backend, 32 frontend, 46 AI tests (3 use the real models), all passing.
+- Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
+  → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
+  project coordinates, phash). Autogenerate misses CHECK constraints – add them by hand.
   Note: Alembic autogenerate writes `Text()` for JSONB columns – change it to `sa.Text()`.
 - Python 3.12 venv at `.venv`. PostgreSQL is **not yet installed** on the dev machine; tests use SQLite.
-- Next: Module 4 (AI progress detection) – plan first, wait for approval.
+- AI installed: torch 2.15 CPU, transformers 5.27, OpenCV 5.1, scikit-image 0.26; models downloaded to `ai/models_cache`.
+  transformers 5 has no `config._commit_hash` → revisions read from the cache's `refs/main` (`utils.model_revision`).
+  Real pipeline ≈ 3 s/pair warm on the dev laptop.
+- Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. No real site photos tested yet (`ai/test_photos/` empty).
+- Next: Module 6 (progress monitoring) – plan first, wait for approval.

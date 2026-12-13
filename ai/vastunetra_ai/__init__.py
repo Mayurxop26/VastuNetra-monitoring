@@ -1,13 +1,15 @@
-"""VastuNetra AI package.
+"""VastuNetra AI package - construction progress detection (Module 4).
 
-Local inference with OpenCV and pretrained Hugging Face models, called by the
-Flask backend. Implemented from Module 4 (progress detection) and Module 5
-(image authenticity) onward.
+Local CPU inference with OpenCV, scikit-image and pretrained Hugging Face models.
+Pure Python: no Flask imports. The backend worker calls `registry.get_pipeline()`.
 
-Rules: never fabricate results; every prediction carries a confidence score;
-low-confidence results must be reported as "Requires manual verification".
+Rules: never fabricate results; every result carries a confidence score; results
+below the threshold are marked "Requires manual verification".
+
+Heavy libraries (torch, transformers) are imported lazily, only when a model is
+actually loaded, so importing this package is cheap.
 """
 
-__version__ = "0.0.1"
+__version__ = "0.4.0"
 
 LOW_CONFIDENCE_MESSAGE = "Requires manual verification"

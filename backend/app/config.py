@@ -37,6 +37,13 @@ class Config:
     MAX_IMAGE_PIXELS = 50_000_000
     THUMBNAIL_SIZE = 400
 
+    # Module 4 - AI analysis. Model ids / threshold are read by vastunetra_ai.config from env.
+    AI_AUTO_ANALYSE = os.getenv("AI_AUTO_ANALYSE", "true").lower() in ("1", "true", "yes")
+    AI_PIPELINE_FACTORY = None  # tests inject a stand-in; None = load the real models
+    # Module 5 - authenticity checks on every uploaded photo.
+    AI_AUTO_AUTHENTICITY = os.getenv("AI_AUTO_AUTHENTICITY", "true").lower() in ("1", "true", "yes")
+    AI_AUTHENTICITY_FACTORY = None  # tests inject a stand-in; None = load the real checker
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

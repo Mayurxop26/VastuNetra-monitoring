@@ -16,12 +16,23 @@ class ProjectSchema(BaseSchema):
     end_date = fields.Date(load_default=None, allow_none=True)
     budget = fields.Decimal(required=True, places=2, validate=validate.Range(min=0, max=MAX_BUDGET))
     status = fields.String(load_default="planning", validate=validate.OneOf(PROJECT_STATUSES))
+    # Module 5: optional site position for the photo GPS check (entered manually, no geocoding).
+    latitude = fields.Float(load_default=None, allow_none=True, validate=validate.Range(min=-90, max=90))
+    longitude = fields.Float(load_default=None, allow_none=True, validate=validate.Range(min=-180, max=180))
+    site_radius_m = fields.Integer(load_default=500, validate=validate.Range(min=50, max=50000))
 
     @validates_schema
     def check_dates(self, data, **kwargs):
         start, end = data.get("start_date"), data.get("end_date")
         if start and end and end < start:
             raise ValidationError("End date cannot be before start date.", field_name="end_date")
+
+    @validates_schema
+    def check_coordinates(self, data, partial=False, **kwargs):
+        if partial and "latitude" not in data and "longitude" not in data:
+            return
+        if (data.get("latitude") is None) != (data.get("longitude") is None):
+            raise ValidationError("Give both latitude and longitude, or neither.", field_name="latitude")
 
 
 def _validate_weights(weights: dict) -> None:

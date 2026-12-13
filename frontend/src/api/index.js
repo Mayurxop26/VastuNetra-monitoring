@@ -40,6 +40,25 @@ export const imagesApi = {
   blob: (url) => api.get(apiPath(url), { responseType: "blob" }).then((r) => r.data),
 };
 
+/** Module 4 - AI analysis (runs in the background worker). */
+export const analysisApi = {
+  start: (comparisonId) => api.post(`/comparisons/${comparisonId}/analysis`).then((r) => r.data.job),
+  forComparison: (comparisonId) => api.get(`/comparisons/${comparisonId}/analysis`).then((r) => r.data),
+  job: (jobId) => api.get(`/analysis/jobs/${jobId}`).then((r) => r.data.job),
+  result: (resultId) => api.get(`/analysis/results/${resultId}`).then((r) => r.data.result),
+};
+
+/** Module 5 - image authenticity, review queue and audit log. */
+export const authenticityApi = {
+  forImage: (imageId) => api.get(`/images/${imageId}/authenticity`).then((r) => r.data),
+  rerun: (imageId) => api.post(`/images/${imageId}/authenticity`).then((r) => r.data.job),
+  report: (reportId) => api.get(`/authenticity/reports/${reportId}`).then((r) => r.data.report),
+  review: (reportId, decision, note) =>
+    api.post(`/authenticity/reports/${reportId}/review`, { decision, note: note || null }).then((r) => r.data.report),
+  queue: (params) => api.get("/authenticity/review-queue", { params }).then((r) => r.data),
+  projectAuditLog: (projectId, params) => api.get(`/projects/${projectId}/audit-log`, { params }).then((r) => r.data),
+};
+
 export const projectsApi = {
   getArea: (areaId) => api.get(`/areas/${areaId}`).then((r) => r.data.area),
   meta: () => api.get("/projects/meta").then((r) => r.data),

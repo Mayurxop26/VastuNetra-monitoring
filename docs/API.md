@@ -140,6 +140,7 @@ A member's *effective* role is the lower of their system role and their project 
 {
   "id": 1, "name": "Green Valley Villa", "client_name": "Sharma Family", "location": "Pune, Maharashtra",
   "start_date": "2026-01-10", "end_date": "2026-12-20", "budget": "4500000.00", "status": "active",
+  "latitude": 18.5204, "longitude": 73.8567, "site_radius_m": 500,
   "created_by": 3, "created_at": "...", "updated_at": "...",
   "area_count": 2, "member_count": 3,
   "stage_summary": { "not_started": 13, "in_progress": 1, "completed": 1, "verified": 1 },
@@ -175,6 +176,8 @@ Cancelled projects are hidden unless `status=cancelled`. Admin sees all; others 
   "start_date": "2026-01-10", "end_date": "2026-12-20", "budget": "4500000", "status": "planning" }
 ```
 `end_date` optional (must be ≥ `start_date`); `budget` ≥ 0; `status` defaults to `planning`.
+Module 5: optional `latitude` (−90…90) and `longitude` (−180…180) – both or neither (`null` clears them) – and
+`site_radius_m` (50…50000, default 500). Used only by the photo GPS check; entered by hand (no geocoding service).
 `201 {"project": {...}}`.
 
 ### `GET /projects/<id>`
@@ -317,6 +320,8 @@ Pairing:
   "comparison": { /* comparison object */ } ,
   "comparison_reason": null,
   "paired_with": "latest_approved",
+  "analysis_job": { /* Module 4: queued AI job when a comparison was created (and AI_AUTO_ANALYSE=true), else null */ },
+  "authenticity_jobs": [ /* Module 5: one queued authenticity job per new image (if AI_AUTO_AUTHENTICITY=true) */ ],
   "warnings": ["current: no EXIF metadata (capture time, camera, GPS unknown)."]
 }
 ```
@@ -337,6 +342,8 @@ produces a warning ending in "Requires manual verification".
   "has_exif": true, "camera": "Canon EOS 90D", "software": "Firmware 1.2",
   "gps": { "latitude": 18.52, "longitude": 73.86, "altitude_m": 560.0 },
   "file_url": "/api/images/12/file", "thumbnail_url": "/api/images/12/thumbnail",
+  "authenticity": { "verdict": "suspicious", "verdict_label": "Suspicious", "review_status": "pending",
+                    "report_id": 4, "state": "checked" },
   "exif": { /* detail responses only, see below */ }
 }
 ```
@@ -372,6 +379,8 @@ The original file (exact uploaded bytes, original MIME type) or the JPEG thumbna
 ### `PATCH /images/<id>/status` (Admin / PM)
 `{"status": "approved" | "flagged", "note": "optional, ≤500 chars"}` → `200 {"image": {...}}`.
 `analysed` cannot be set by people (`422`).
+Module 5: approving returns `409 AUTHENTICITY_REVIEW_PENDING` while the photo's latest authenticity report is
+waiting for review. Every change is written to the audit log (`image.approved` / `image.flagged`).
 
 ### Comparison object
 ```json
@@ -388,3 +397,176 @@ Statuses: `pending_analysis`, `analysed`, `failed` (set by Module 4/6).
 
 ### Change to Module 2
 `DELETE /areas/<id>` now returns `409 AREA_HAS_IMAGES` when the area has photos.
+
+---
+
+## Module 4 – AI analysis
+
+The AI pipeline (see `docs/AI_PIPELINE.md`) runs in a **separate worker process** (`flask ai-worker`).
+The API only queues jobs and reads results, so no request ever waits for a model.
+
+### Access
+- Project members (any role) can read jobs, results and heatmaps. Non-members get `404`.
+- Starting an analysis needs an effective project role of **Site Engineer or higher** (`403` for Workers).
+- Uploads that create a comparison queue a job automatically (`analysis_job` in the upload response).
+
+### Job object
+```json
+{"id": 3, "comparison_id": 1, "status": "queued", "attempts": 0, "error": null, "requested_by": 2,
+ "created_at": "...", "started_at": null, "finished_at": null, "result_id": null,
+ "kind": "progress", "image_id": null, "report_id": null}
+```
+`status`: `queued` → `running` → `completed` | `failed` (`error` holds the reason; a failed job has **no** result).
+
+### Result object
+```json
+{
+  "id": 7, "comparison_id": 1, "job_id": 3,
+  "detected_stage": "plastering", "detected_stage_label": "Plastering",
+  "previous_detected_stage": "brickwork", "previous_detected_stage_label": "Brickwork",
+  "progress_estimate": 57.5, "progress_delta": 15.0,
+  "confidence": 0.64, "confidence_threshold": 0.6,
+  "needs_manual_review": false,
+  "message": "Confidence above threshold.",
+  "reasons": [],
+  "confidence_components": {"classification": 0.71, "view_agreement": 1.0, "previous_classification": 0.66,
+                            "alignment": 0.82, "image_quality": 0.93, "stage_consistency": 1.0},
+  "progress_calculation": {
+    "rule": "stages before detected stage = 1.0, detected stage = 0.5, later stages = 0; progress = Σ planned weight × factor",
+    "current": {"detected_stage": "plastering", "total": 57.5, "formula": "5×1 + 10×1 + 20×1 + 15×1 + 15×0.5 = 57.5",
+                "rows": [{"stage": "excavation", "label": "Excavation", "weight": 5, "inferred_status": "completed",
+                          "factor": 1.0, "contribution": 5.0}]},
+    "previous": {"...": "same shape"}, "progress_estimate": 57.5, "progress_delta": 15.0,
+    "stages_advanced": 1, "regressed": false
+  },
+  "stage_probabilities": {"excavation": 0.01, "plastering": 0.52, "not_construction": 0.02},
+  "change_summary": {"ssim_mean": 0.71, "changed_fraction": 0.18, "notes": ["wall: became lighter (L +12.3)."],
+                     "alignment_success": true, "alignment_reason": null},
+  "change_regions": [{"bbox": {"x": 120, "y": 40, "width": 300, "height": 210},
+                      "bbox_relative": {"x": 0.12, "y": 0.05, "width": 0.29, "height": 0.27},
+                      "area_fraction": 0.07, "mean_change": 0.41, "dominant_surface": "wall",
+                      "surface_share": {"wall": 0.93, "other": 0.07}}],
+  "heatmap_url": "/api/analysis/results/7/heatmap",
+  "model_versions": {"pipeline": "0.4.0",
+                     "segmentation": {"model": "facebook/mask2former-swin-tiny-ade-semantic", "revision": "<commit>"},
+                     "classifier": {"model": "openai/clip-vit-base-patch32", "revision": "<commit>"}},
+  "progress_source": "ai_estimate",
+  "photo_authenticity": {"previous": {"verdict": "authentic", "review_status": "not_required", "...": "..."},
+                         "current": {"verdict": "suspicious", "review_status": "rejected", "...": "..."}},
+  "warnings": ["The current photo was rejected in the authenticity review - this estimate is not reliable."],
+  "created_at": "..."
+}
+```
+The values above only illustrate the shape. When `needs_manual_review` is `true`, `message` is
+**"Requires manual verification"** and `reasons` explains why. The AI estimate never changes the
+Module 2 stage statuses or `progress_percent`.
+
+### `POST /comparisons/<id>/analysis` (Site Engineer+)
+Queue an analysis. `202 {"job": {...}, "created": true}`; if a job is already queued/running for this
+comparison: `200 {"job": <that job>, "created": false}`. Re-running a finished analysis keeps the old results.
+
+### `GET /comparisons/<id>/analysis`
+Latest job and latest result: `{"comparison_id", "comparison_status", "job": {...}|null, "result": {...}|null}`.
+
+### `GET /analysis/jobs/<id>`
+`{"job": {...}}` – poll this (e.g. every 3 s) while `queued`/`running`.
+
+### `GET /analysis/results/<id>`
+`{"result": {...}}` – the result object **plus `raw`**: every intermediate number (image quality,
+alignment metrics and homography, segmentation fractions, per-surface colour/texture features,
+per-view class probabilities, the confidence breakdown and per-step timings).
+
+### `GET /analysis/results/<id>/heatmap`
+PNG change heatmap (current photo with the change map overlaid and numbered region boxes).
+`404 FILE_MISSING` if the file is gone from storage.
+
+`kind` is `progress` (Module 4, `comparison_id` set) or `authenticity` (Module 5, `image_id` set).
+
+---
+
+## Module 5 – Image authenticity, review queue, audit log
+
+Every uploaded photo gets an authenticity check in the AI worker (`flask ai-worker`). How the checks work and
+their limits: `docs/AI_PIPELINE.md` → *Module 5*.
+
+### Access
+- Any project member can read a photo's authenticity report; **Workers get the verdict only**
+  (`details_hidden: true`, no signals, `403` for the ELA / copy-move images).
+- Re-running a check: effective role Site Engineer or higher. Reviewing: Admin / PM of the project.
+- Non-members get `404`.
+
+### Report object
+```json
+{
+  "id": 4, "image_id": 12, "project_id": 1,
+  "verdict": "suspicious", "verdict_label": "Suspicious",
+  "needs_review": true, "message": "Requires manual verification",
+  "review_status": "pending",
+  "score": 0.65, "coverage": 1.0, "suspicion": 0.35,
+  "triggered": ["noise_inconsistency"], "families_triggered": ["pixel_forensics"], "decisive_signals": [],
+  "thresholds": {"likely": 0.7, "suspicious": 0.35, "min_coverage": 0.8, "family_strength": 0.5},
+  "signals": [
+    {"key": "noise_inconsistency", "family": "pixel_forensics", "label": "Noise inconsistency",
+     "status": "triggered", "weight": 0.35, "strength": 0.62, "strong": false,
+     "explanation": "One area (12% of the image) is clearly smoother than the rest of the photo – ...",
+     "evidence": {"region_bbox": [320, 192, 416, 320], "region_mean_z": -6.1, "direction": "smoother"}},
+    {"key": "missing_exif", "status": "clear", "...": "..."}
+  ],
+  "metadata": {"format": "JPEG", "make": "samsung", "model": "SM-S911B", "software": "...", "gps": [18.52, 73.85]},
+  "timings_seconds": {"ela": 0.06, "copy_move": 0.28, "ai_detector": 0.14},
+  "ela_url": "/api/authenticity/reports/4/ela", "copymove_url": null,
+  "model_versions": {"pipeline": "0.4.0", "ai_detector": {"model": "buildborderless/CommunityForensics-DeepfakeDet-ViT",
+                                                         "revision": "ac6ee457bea904a373065754107451793b56db00"}},
+  "review_decision": null, "review_note": null, "reviewed_by": null, "reviewed_at": null,
+  "created_at": "..."
+}
+```
+Values illustrate the shape only.
+- `verdict`: `authentic` (no signs found – not proof) · `suspicious` · `likely_manipulated` · `inconclusive`.
+- `review_status`: `not_required` (authentic) · `pending` · `approved` · `rejected` · `superseded` (a newer check replaced it).
+- signal `status`: `triggered` · `clear` · `not_applicable` · `error` (check could not run; never a guessed value).
+
+### `GET /images/<id>/authenticity`
+`{"image_id", "job": {...}|null, "report": {...}|null, "permissions": {"can_rerun", "can_review", "can_see_details"}}`.
+
+### `POST /images/<id>/authenticity` (Site Engineer+)
+Queue a new check. `202 {"job": {...}, "created": true}`; if one is already queued/running: `200 {..., "created": false}`.
+
+### `GET /authenticity/reports/<id>`
+`{"report": {...}}`.
+
+### `GET /authenticity/reports/<id>/ela` · `GET /authenticity/reports/<id>/copy-move`
+PNG images (not for Workers: `403`). `404 NOT_AVAILABLE` if the report has none (ELA only for JPEG; copy-move only when found).
+
+### `POST /authenticity/reports/<id>/review` (Admin / PM)
+`{"decision": "approved" | "rejected", "note": "required for rejected, ≤1000 chars"}` → `200 {"report": {...}}`.
+- `rejected` also sets the photo to `flagged` with the note (so it is never used as a baseline).
+- `409 NOT_PENDING_REVIEW` if the report is not waiting for review. `422` for a bad decision or missing note.
+
+### `GET /authenticity/review-queue` (Admin, PM)
+Query: `status` (default `pending`; also `approved`, `rejected`, …), `verdict`, `project_id`, `page`, `per_page`.
+Admin sees all projects; a PM sees projects where they are a PM member. Oldest first.
+```json
+{"items": [{"report": {...}, "image": {"id": 12, "stage": "brickwork", "area_id": 3, "area_name": "Bedroom 1",
+            "status": "pending_analysis", "thumbnail_url": "/api/images/12/thumbnail", "uploaded_at": "...",
+            "uploaded_by": {"id": 5, "name": "Ravi"}},
+            "project": {"id": 1, "name": "Green Valley Villa"}}],
+ "page": 1, "per_page": 20, "total": 1, "pages": 1}
+```
+
+### `GET /projects/<id>/audit-log` (Admin / PM of the project)
+Newest first, paginated; optional `action` prefix filter (e.g. `action=authenticity.`).
+```json
+{"items": [{"id": 9, "action": "authenticity.review_rejected", "entity_type": "image", "entity_id": 12,
+            "project_id": 1, "actor": {"id": 2, "name": "Priya", "role": "project_manager"},
+            "details": {"report_id": 4, "verdict": "suspicious", "note": "Same photo as last month.",
+                        "image_status_before": "pending_analysis", "image_status_after": "flagged"},
+            "created_at": "..."}], "page": 1, "per_page": 20, "total": 1, "pages": 1}
+```
+Actions: `authenticity.report_created` (actor "System (AI worker)"), `authenticity.check_requested`,
+`authenticity.review_approved`, `authenticity.review_rejected`, `image.approved`, `image.flagged`.
+The log is append-only: there is no endpoint to change it, and the database layer refuses updates and deletes.
+
+### `GET /audit-log` (Admin)
+The same, across all projects.
+

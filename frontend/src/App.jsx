@@ -10,6 +10,7 @@ import ProjectDetailPage from "./pages/projects/ProjectDetailPage";
 import ProjectFormPage from "./pages/projects/ProjectFormPage";
 import AreaGalleryPage from "./pages/images/AreaGalleryPage";
 import UploadPage from "./pages/images/UploadPage";
+import ReviewQueuePage from "./pages/review/ReviewQueuePage";
 import { ROLES } from "./utils/roles";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />}>
           <Route path="projects/new" element={<ProjectFormPage />} />
           <Route path="projects/:id/edit" element={<ProjectFormPage />} />
+          <Route path="review" element={<ReviewQueuePage />} />
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
           <Route path="admin/users" element={<UserManagementPage />} />

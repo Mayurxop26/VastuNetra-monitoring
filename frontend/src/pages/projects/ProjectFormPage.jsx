@@ -5,7 +5,10 @@ import { errorDetails, errorMessage } from "../../api/client";
 import { Alert, FieldError } from "../../components/ui";
 import { PROJECT_STATUS_LABELS } from "../../utils/format";
 
-const EMPTY = { name: "", client_name: "", location: "", start_date: "", end_date: "", budget: "", status: "planning" };
+const EMPTY = {
+  name: "", client_name: "", location: "", start_date: "", end_date: "", budget: "", status: "planning",
+  latitude: "", longitude: "", site_radius_m: 500,
+};
 
 export default function ProjectFormPage() {
   const { id } = useParams();
@@ -29,6 +32,7 @@ export default function ProjectFormPage() {
         setForm({
           name: p.name, client_name: p.client_name, location: p.location, start_date: p.start_date,
           end_date: p.end_date || "", budget: p.budget, status: p.status,
+          latitude: p.latitude ?? "", longitude: p.longitude ?? "", site_radius_m: p.site_radius_m ?? 500,
         });
       })
       .catch((err) => setError(errorMessage(err)))
@@ -42,7 +46,11 @@ export default function ProjectFormPage() {
     setError("");
     setFieldErrors({});
     setBusy(true);
-    const payload = { ...form, end_date: form.end_date || null };
+    const num = (v) => (v === "" || v === null ? null : Number(v));
+    const payload = {
+      ...form, end_date: form.end_date || null,
+      latitude: num(form.latitude), longitude: num(form.longitude), site_radius_m: Number(form.site_radius_m) || 500,
+    };
     try {
       const project = isEdit ? await projectsApi.update(id, payload) : await projectsApi.create(payload);
       navigate(`/projects/${project.id}`);
@@ -83,6 +91,19 @@ export default function ProjectFormPage() {
           </select>
         </label>
         <FieldError errors={fieldErrors} name="status" />
+        <fieldset className="coords">
+          <legend>Site position (optional – used to check photo GPS)</legend>
+          <p className="small muted">Copy the coordinates from a map app (long-press the site in Google Maps / OpenStreetMap).</p>
+          <label>Latitude<input type="number" step="any" min="-90" max="90" value={form.latitude}
+                                onChange={set("latitude")} placeholder="e.g. 18.5204" /></label>
+          <FieldError errors={fieldErrors} name="latitude" />
+          <label>Longitude<input type="number" step="any" min="-180" max="180" value={form.longitude}
+                                 onChange={set("longitude")} placeholder="e.g. 73.8567" /></label>
+          <FieldError errors={fieldErrors} name="longitude" />
+          <label>Allowed radius (m)<input type="number" min="50" max="50000" value={form.site_radius_m}
+                                          onChange={set("site_radius_m")} /></label>
+          <FieldError errors={fieldErrors} name="site_radius_m" />
+        </fieldset>
         <div><button className="btn" disabled={busy}>{busy ? "Saving…" : isEdit ? "Save changes" : "Create project"}</button></div>
       </form>
     </div>

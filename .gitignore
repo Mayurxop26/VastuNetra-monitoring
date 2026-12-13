@@ -36,3 +36,10 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Module 4 evaluation output and package build metadata
+reports/
+*.egg-info/
+
+# Module 5: your own photos for scripts/authenticity_check.py
+ai/test_photos/

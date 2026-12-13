@@ -5,6 +5,7 @@ import { errorMessage } from "../../api/client";
 import { Alert, Badge, ProgressBar } from "../../components/ui";
 import { AREA_TYPE_LABELS, PROJECT_STATUS_LABELS, formatDate, formatINR } from "../../utils/format";
 import AreaCard from "./AreaCard";
+import AuditLogPanel from "../../components/AuditLogPanel";
 import MembersPanel from "./MembersPanel";
 
 export default function ProjectDetailPage() {
@@ -89,6 +90,8 @@ export default function ProjectDetailPage() {
         <div><div className="muted small">Location</div>{project.location}</div>
         <div><div className="muted small">Schedule</div>{formatDate(project.start_date)} – {formatDate(project.end_date)}</div>
         <div><div className="muted small">Budget</div>{formatINR(project.budget)}</div>
+        <div><div className="muted small">Site position (GPS check)</div>
+          {project.latitude != null ? `${project.latitude}, ${project.longitude} (±${project.site_radius_m} m)` : "Not set"}</div>
         <div className="info-progress">
           <div className="muted small">Overall progress (from manually reported stage status)</div>
           <ProgressBar value={project.progress_percent} label="Overall progress" />
@@ -100,6 +103,10 @@ export default function ProjectDetailPage() {
                 onClick={() => setTab("areas")}>Areas &amp; stages ({project.area_count})</button>
         <button role="tab" aria-selected={tab === "members"} className={tab === "members" ? "tab active" : "tab"}
                 onClick={() => setTab("members")}>Team ({project.member_count})</button>
+        {perms.can_manage && (
+          <button role="tab" aria-selected={tab === "audit"} className={tab === "audit" ? "tab active" : "tab"}
+                  onClick={() => setTab("audit")}>Audit log</button>
+        )}
       </div>
 
       {tab === "areas" && (
@@ -124,6 +131,7 @@ export default function ProjectDetailPage() {
       )}
 
       {tab === "members" && <MembersPanel projectId={id} canManage={perms.can_manage} onChanged={load} />}
+      {tab === "audit" && perms.can_manage && <AuditLogPanel projectId={id} />}
     </div>
   );
 }

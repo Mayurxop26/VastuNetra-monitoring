@@ -10,6 +10,10 @@ vi.mock("../api", () => ({
     review: vi.fn(),
     blob: vi.fn(() => Promise.resolve(new Blob(["x"], { type: "image/jpeg" }))),
   },
+  authenticityApi: {
+    forImage: vi.fn(() => Promise.resolve({ image_id: 7, job: null, report: null,
+      permissions: { can_rerun: false, can_review: false, can_see_details: true } })),
+  },
 }));
 
 // eslint-disable-next-line import/first

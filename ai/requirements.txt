@@ -1,8 +1,12 @@
-# Installed only from Module 4 onward (large download).
-# Local inference only - no paid AI APIs, no training from scratch.
-opencv-python-headless>=4.10
-numpy>=1.26
-Pillow>=10.0
+# Module 4 AI dependencies - local CPU inference only.
+# Install CPU-only PyTorch FIRST (much smaller than the default CUDA build):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# then:
+#   pip install -r ai/requirements.txt
+#   pip install -e ai
 torch>=2.3
-torchvision>=0.18
 transformers>=4.44
+opencv-python-headless>=4.10
+scikit-image>=0.24
+numpy>=1.26
+Pillow>=11.0

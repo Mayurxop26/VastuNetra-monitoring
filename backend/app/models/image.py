@@ -36,6 +36,7 @@ class SiteImage(db.Model):
     width = db.Column(db.Integer, nullable=False)
     height = db.Column(db.Integer, nullable=False)
     sha256 = db.Column(db.String(64), nullable=False, unique=True, index=True)
+    phash = db.Column(db.String(16), nullable=True, index=True)   # Module 5 perceptual hash (set by the AI worker)
 
     exif_json = db.Column(JSONType, nullable=False, default=dict)
     captured_at = db.Column(db.DateTime(timezone=False), nullable=True)  # from EXIF only; null if absent

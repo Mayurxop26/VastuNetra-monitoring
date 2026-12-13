@@ -6,6 +6,7 @@ Module 2 rules in project_service. Non-members get 404.
 import logging
 import uuid
 
+from flask import current_app
 from sqlalchemy.exc import IntegrityError
 
 from ..errors import APIError, Conflict, NotFound
@@ -14,7 +15,7 @@ from ..models import Comparison, Project, SiteArea, SiteImage, User
 from ..models.image import IMAGE_STATUSES, REVIEW_STATUSES
 from ..models.project import STAGE_LABELS, STAGES
 from ..utils.time import utcnow
-from . import project_service
+from . import analysis_service, audit_service, authenticity_service, project_service
 from .image_processing import ProcessedImage, process_upload
 from .storage import get_storage
 
@@ -78,6 +79,7 @@ def image_to_dict(image: SiteImage, detail: bool = False) -> dict:
         "gps": exif.get("gps"),
         "file_url": f"/api/images/{image.id}/file",
         "thumbnail_url": f"/api/images/{image.id}/thumbnail",
+        "authenticity": authenticity_service.badge_for(image.id),
     }
     if detail:
         data["exif"] = exif
@@ -221,10 +223,17 @@ def upload_images(user: User, area: SiteArea, form: dict, files: dict) -> dict:
         current_image = new_images[-1]
         previous_image = new_images[0] if previous else latest_approved_image(area.id, (current_image.id,))
         comparison = None
+        analysis_job = None
         if previous_image is not None:
             comparison = Comparison(project_id=project.id, area_id=area.id, previous_image_id=previous_image.id,
                                     current_image_id=current_image.id, created_by=user.id)
             db.session.add(comparison)
+            if current_app.config.get("AI_AUTO_ANALYSE"):
+                # Queued only - the AI worker process runs it, so the upload does not wait.
+                analysis_job = analysis_service.new_job(comparison, user.id)
+        authenticity_jobs = []
+        if current_app.config.get("AI_AUTO_AUTHENTICITY"):
+            authenticity_jobs = [authenticity_service.new_job(img, user.id) for img in new_images]
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
@@ -241,6 +250,8 @@ def upload_images(user: User, area: SiteArea, form: dict, files: dict) -> dict:
         "comparison": comparison_to_dict(comparison) if comparison else None,
         "comparison_reason": None if comparison else NO_BASELINE_REASON,
         "paired_with": "uploaded_previous" if previous else ("latest_approved" if comparison else None),
+        "analysis_job": analysis_service.job_to_dict(analysis_job) if analysis_job else None,
+        "authenticity_jobs": [authenticity_service.job_to_dict(j) for j in authenticity_jobs],
         "warnings": warnings,
     }
 
@@ -260,10 +271,16 @@ def set_review_status(user: User, image: SiteImage, status: str, note: str | Non
     if status not in REVIEW_STATUSES:
         raise APIError("Invalid input data.", code="VALIDATION_ERROR", status=422,
                        details={"status": [f"Must be one of: {', '.join(REVIEW_STATUSES)}."]})
+    if status == "approved" and authenticity_service.review_pending(image.id):
+        raise Conflict("This photo is waiting for an authenticity review. Approve or reject it in the review "
+                       "queue first.", code="AUTHENTICITY_REVIEW_PENDING")
+    before = image.status
     image.status = status
     image.status_note = note or None
     image.reviewed_by = user.id
     image.reviewed_at = utcnow()
+    audit_service.log(user, f"image.{status}", "image", image.id, image.project_id, note=note or None,
+                      status_before=before)
     db.session.commit()
     return image
 
