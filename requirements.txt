@@ -1,0 +1,5 @@
+# Backend dependencies (install with: pip install -r requirements.txt)
+-r backend/requirements.txt
+
+# AI dependencies are large (PyTorch ~2 GB) and are installed separately
+# when Module 4 starts:  pip install -r ai/requirements.txt

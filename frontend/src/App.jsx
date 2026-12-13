@@ -1,0 +1,35 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import { ForbiddenPage, NotFoundPage } from "./pages/StatusPages";
+import UserManagementPage from "./pages/admin/UserManagementPage";
+import ProjectListPage from "./pages/projects/ProjectListPage";
+import ProjectDetailPage from "./pages/projects/ProjectDetailPage";
+import ProjectFormPage from "./pages/projects/ProjectFormPage";
+import { ROLES } from "./utils/roles";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        <Route index element={<Navigate to="/projects" replace />} />
+        <Route path="projects" element={<ProjectListPage />} />
+        <Route path="projects/:id" element={<ProjectDetailPage />} />
+        <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />}>
+          <Route path="projects/new" element={<ProjectFormPage />} />
+          <Route path="projects/:id/edit" element={<ProjectFormPage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
+          <Route path="admin/users" element={<UserManagementPage />} />
+        </Route>
+        <Route path="forbidden" element={<ForbiddenPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}

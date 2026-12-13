@@ -1,0 +1,26 @@
+export const ROLES = {
+  ADMIN: "admin",
+  PROJECT_MANAGER: "project_manager",
+  SITE_ENGINEER: "site_engineer",
+  WORKER: "worker",
+};
+
+export const ROLE_LABELS = {
+  admin: "Admin",
+  project_manager: "Project Manager",
+  site_engineer: "Site Engineer",
+  worker: "Worker",
+};
+
+export const ALL_ROLES = Object.values(ROLES);
+
+/** Sidebar items; each lists the roles that may see it. */
+export const NAV_ITEMS = [
+  { to: "/projects", label: "Projects", roles: ALL_ROLES },
+  { to: "/projects/new", label: "New Project", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
+  { to: "/admin/users", label: "User Management", roles: [ROLES.ADMIN] },
+];
+
+export function navItemsFor(role) {
+  return NAV_ITEMS.filter((item) => item.roles.includes(role));
+}

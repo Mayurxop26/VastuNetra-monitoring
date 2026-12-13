@@ -1,0 +1,38 @@
+# Secrets
+.env
+*.env.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+instance/
+*.sqlite
+*.db
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Uploaded images (keep the folder only)
+uploads/*
+!uploads/.gitkeep
+
+# AI model caches / weights
+ai/models_cache/
+*.pt
+*.pth
+*.safetensors
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json

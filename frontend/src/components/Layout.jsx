@@ -1,0 +1,52 @@
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { ROLE_LABELS, ROLES, navItemsFor } from "../utils/roles";
+
+/** Role-aware layout. Workers get a deliberately minimal, large-button UI. */
+export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  if (user.role === ROLES.WORKER) {
+    return (
+      <div className="worker-shell">
+        <header className="worker-bar">
+          <Link to="/projects" className="worker-brand">VastuNetra</Link>
+          <span className="worker-name">{user.name}</span>
+          <button className="btn btn-big btn-light" onClick={handleLogout}>Log out</button>
+        </header>
+        <main className="worker-main">
+          <Outlet />
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link to="/projects" className="brand">VastuNetra</Link>
+        <nav aria-label="Main">
+          {navItemsFor(user.role).map((item) => (
+            <NavLink key={item.to} to={item.to} end className="nav-link">
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-user">
+          <div className="sidebar-user-name">{user.name}</div>
+          <div className="muted small">{ROLE_LABELS[user.role]}</div>
+          <button className="btn btn-light btn-sm" onClick={handleLogout}>Log out</button>
+        </div>
+      </aside>
+      <main className="content">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

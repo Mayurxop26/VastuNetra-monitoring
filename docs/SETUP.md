@@ -1,0 +1,60 @@
+# Setup guide (Windows)
+
+## Prerequisites
+- Python 3.12 (installed per user; venv at `.venv`)
+- Node.js 22+
+- PostgreSQL 17 – https://www.postgresql.org/download/windows/ (EDB installer). Remember the `postgres` password.
+- Git
+
+## 1. Python environment
+```powershell
+cd "D:\Vastunetra project"
+py -3.12 -m venv .venv          # only if .venv does not exist yet
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+If activation is blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+## 2. Configure `.env`
+Copy `.env.example` to `.env` (already done on the dev machine) and set:
+- `DATABASE_URL=postgresql+psycopg://postgres:<your password>@localhost:5432/vastunetra`
+- `SECRET_KEY`, `JWT_SECRET_KEY` – long random strings
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD` – first admin account
+
+## 3. Database
+Create the database (SQL Shell / pgAdmin, or):
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\createdb.exe" -U postgres vastunetra
+```
+Then:
+```powershell
+cd backend
+flask db upgrade
+flask seed-admin
+```
+
+## 4. Run
+Backend (terminal 1):
+```powershell
+cd "D:\Vastunetra project\backend"
+..\.venv\Scripts\Activate.ps1
+flask run
+```
+Frontend (terminal 2):
+```powershell
+cd "D:\Vastunetra project\frontend"
+npm install
+npm run dev
+```
+Open http://localhost:5173 and log in with the admin from `.env`.
+
+## 5. Tests
+```powershell
+cd backend; python -m pytest
+cd ..\frontend; npm test
+```
+
+## AI dependencies (from Module 4)
+```powershell
+pip install -r ai/requirements.txt   # large download (PyTorch)
+```

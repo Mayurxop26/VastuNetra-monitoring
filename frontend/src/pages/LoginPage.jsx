@@ -1,0 +1,52 @@
+import { useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { errorMessage } from "../api/client";
+import { Alert } from "../components/ui";
+import { useAuth } from "../context/AuthContext";
+
+export default function LoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (user) return <Navigate to="/projects" replace />;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await login(form.email, form.password);
+      navigate(location.state?.from?.pathname || "/projects", { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth-page">
+      <form className="card auth-card" onSubmit={submit}>
+        <h1 className="brand-title">VastuNetra</h1>
+        <p className="muted">Construction progress monitoring</p>
+        <Alert>{error}</Alert>
+        <label>
+          Email
+          <input type="email" autoComplete="username" required value={form.email}
+                 onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete="current-password" required value={form.password}
+                 onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </label>
+        <button className="btn btn-block" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
+        <p className="small center">No account? <Link to="/register">Register</Link></p>
+      </form>
+    </div>
+  );
+}

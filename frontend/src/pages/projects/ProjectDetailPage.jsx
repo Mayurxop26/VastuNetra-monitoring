@@ -1,0 +1,124 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { projectsApi } from "../../api";
+import { errorMessage } from "../../api/client";
+import { Alert, Badge, ProgressBar } from "../../components/ui";
+import { AREA_TYPE_LABELS, PROJECT_STATUS_LABELS, formatDate, formatINR } from "../../utils/format";
+import AreaCard from "./AreaCard";
+import MembersPanel from "./MembersPanel";
+
+export default function ProjectDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [project, setProject] = useState(null);
+  const [error, setError] = useState("");
+  const [tab, setTab] = useState("areas");
+  const [newArea, setNewArea] = useState({ name: "", area_type: "room" });
+  const [areaError, setAreaError] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setProject(await projectsApi.get(id));
+      setError("");
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }, [id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const addArea = async (e) => {
+    e.preventDefault();
+    setAreaError("");
+    try {
+      await projectsApi.addArea(id, newArea);
+      setNewArea({ name: "", area_type: newArea.area_type });
+      await load();
+    } catch (err) {
+      setAreaError(errorMessage(err));
+    }
+  };
+
+  const cancelProject = async () => {
+    if (!window.confirm("Cancel this project? It will be hidden from the list but its data is kept.")) return;
+    try {
+      await projectsApi.cancel(id);
+      navigate("/projects");
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  if (error && !project) {
+    return (
+      <div>
+        <Alert>{error}</Alert>
+        <Link to="/projects" className="btn btn-light">Back to projects</Link>
+      </div>
+    );
+  }
+  if (!project) return <p className="muted">Loading…</p>;
+
+  const perms = project.permissions;
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <Link to="/projects" className="small">← Projects</Link>
+          <h1>{project.name} <Badge value={project.status} labels={PROJECT_STATUS_LABELS} /></h1>
+        </div>
+        {perms.can_manage && (
+          <div className="header-actions">
+            <Link to={`/projects/${id}/edit`} className="btn btn-light">Edit</Link>
+            {project.status !== "cancelled" && (
+              <button className="btn btn-danger" onClick={cancelProject}>Cancel project</button>
+            )}
+          </div>
+        )}
+      </div>
+      <Alert>{error}</Alert>
+
+      <div className="card info-grid">
+        <div><div className="muted small">Client</div>{project.client_name}</div>
+        <div><div className="muted small">Location</div>{project.location}</div>
+        <div><div className="muted small">Schedule</div>{formatDate(project.start_date)} – {formatDate(project.end_date)}</div>
+        <div><div className="muted small">Budget</div>{formatINR(project.budget)}</div>
+        <div className="info-progress">
+          <div className="muted small">Overall progress (from manually reported stage status)</div>
+          <ProgressBar value={project.progress_percent} label="Overall progress" />
+        </div>
+      </div>
+
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === "areas"} className={tab === "areas" ? "tab active" : "tab"}
+                onClick={() => setTab("areas")}>Areas &amp; stages ({project.area_count})</button>
+        <button role="tab" aria-selected={tab === "members"} className={tab === "members" ? "tab active" : "tab"}
+                onClick={() => setTab("members")}>Team ({project.member_count})</button>
+      </div>
+
+      {tab === "areas" && (
+        <div>
+          {perms.can_manage && (
+            <form className="card add-area" onSubmit={addArea}>
+              <input placeholder="Area name, e.g. Ground Floor – Bedroom 1" value={newArea.name}
+                     onChange={(e) => setNewArea({ ...newArea, name: e.target.value })} required />
+              <select value={newArea.area_type} aria-label="Area type"
+                      onChange={(e) => setNewArea({ ...newArea, area_type: e.target.value })}>
+                {Object.entries(AREA_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <button className="btn">Add area</button>
+              <Alert>{areaError}</Alert>
+            </form>
+          )}
+          {project.areas.length === 0 && <div className="card muted center">No site areas yet.</div>}
+          {project.areas.map((area) => (
+            <AreaCard key={area.id} area={area} permissions={perms} onChanged={load} />
+          ))}
+        </div>
+      )}
+
+      {tab === "members" && <MembersPanel projectId={id} canManage={perms.can_manage} onChanged={load} />}
+    </div>
+  );
+}

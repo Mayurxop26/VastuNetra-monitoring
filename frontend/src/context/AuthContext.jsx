@@ -1,0 +1,55 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { authApi } from "../api";
+import { tokenStore } from "../api/client";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(Boolean(tokenStore.getAccess()));
+
+  // Restore the session on page load.
+  useEffect(() => {
+    if (!tokenStore.getAccess()) return;
+    authApi
+      .me()
+      .then(setUser)
+      .catch(() => tokenStore.clear())
+      .finally(() => setLoading(false));
+  }, []);
+
+  // The API client fires this when tokens can no longer be refreshed.
+  useEffect(() => {
+    const onLogout = () => setUser(null);
+    window.addEventListener("vn:logout", onLogout);
+    return () => window.removeEventListener("vn:logout", onLogout);
+  }, []);
+
+  const login = useCallback(async (email, password) => {
+    const data = await authApi.login(email, password);
+    tokenStore.set(data);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      /* token may already be invalid; log out locally anyway */
+    }
+    tokenStore.clear();
+    setUser(null);
+  }, []);
+
+  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
+  return ctx;
+}
+
+export { AuthContext };
