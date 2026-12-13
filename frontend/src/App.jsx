@@ -8,6 +8,8 @@ import UserManagementPage from "./pages/admin/UserManagementPage";
 import ProjectListPage from "./pages/projects/ProjectListPage";
 import ProjectDetailPage from "./pages/projects/ProjectDetailPage";
 import ProjectFormPage from "./pages/projects/ProjectFormPage";
+import AreaGalleryPage from "./pages/images/AreaGalleryPage";
+import UploadPage from "./pages/images/UploadPage";
 import { ROLES } from "./utils/roles";
 
 export default function App() {
@@ -20,6 +22,8 @@ export default function App() {
         <Route index element={<Navigate to="/projects" replace />} />
         <Route path="projects" element={<ProjectListPage />} />
         <Route path="projects/:id" element={<ProjectDetailPage />} />
+        <Route path="upload" element={<UploadPage />} />
+        <Route path="areas/:areaId/images" element={<AreaGalleryPage />} />
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />}>
           <Route path="projects/new" element={<ProjectFormPage />} />
           <Route path="projects/:id/edit" element={<ProjectFormPage />} />

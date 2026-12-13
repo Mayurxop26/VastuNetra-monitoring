@@ -35,8 +35,8 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 |---|---|---|
 | 1 | Authentication & RBAC | ✅ Done |
 | 2 | Construction project management (projects, areas, stages, members) | ✅ Done |
-| 3 | Image upload | ⏳ Next |
-| 4 | AI progress detection | – |
+| 3 | Image upload & storage (validation, EXIF, thumbnails, comparisons) | ✅ Done |
+| 4 | AI progress detection | ⏳ Next |
 | 5 | Image authenticity (manipulation / AI-generated detection) | – |
 | 6 | Progress monitoring (previous vs current comparison, timeline) | – |
 | 7 | Finance | – |
@@ -65,6 +65,14 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 - Only Admin/PM can set or remove `verified`.
 - Deleting a project is a **soft delete** (status → `cancelled`), hidden from lists by default. Deleting an area is a hard delete (revisit when Module 3 adds photos).
 - Budget is `Numeric(14,2)`, returned as a string (e.g. `"4500000.00"`).
+- **Images (Module 3)** – `backend/app/services/image_processing.py` (Pillow validation/EXIF/thumbnail), `image_service.py` (upload, pairing, review), `storage.py` (`StorageService` + `LocalStorage`; keys like `<project>/<area>/<YYYY-MM-DD>/<uuid>.<ext>`, thumbnails in `thumbs/`).
+  - Every project member (incl. Workers) can upload and view; only Admin/PM approve or flag. Non-members get 404. Files are served only via authenticated endpoints; the React app fetches them as blobs (`AuthImage`).
+  - Validation: jpg/jpeg/png/webp, ≤10 MB (`MAX_IMAGE_MB`), full Pillow decode, real format must match extension, ≤50 MP, min 640×480, SHA-256 unique **system-wide** (duplicate id revealed only to members), previous ≠ current. All-or-nothing: failed uploads leave no rows or files.
+  - **Original bytes are stored unmodified** (needed for Module 5 forensics). EXIF (capture time, camera, lens, software, GPS decimal, raw tags, PNG text chunks) saved in `exif_json`; `captured_at` only from EXIF, otherwise `null` – never guessed. Suspicious capture-time order is a *warning* ("Requires manual verification"), not a rejection.
+  - Single photo → paired with the latest `approved` image of the same area (any stage); none → no comparison and an explicit reason.
+  - Image statuses: `pending_analysis` → `analysed` (AI only, Module 4) / `flagged` / `approved` (people). Comparison statuses: `pending_analysis`, `analysed`, `failed`.
+  - Areas with photos cannot be deleted (`409 AREA_HAS_IMAGES`). No image deletion yet (flag instead).
+  - Pillow only for now; add OpenCV in Module 4.
 
 ## Layout
 ```
@@ -97,7 +105,7 @@ flask run
 # run frontend -> http://localhost:5173 (proxies /api to :5000)
 cd ..\frontend; npm run dev
 
-# tests
+# tests (backend tests write uploads to a temp folder, never to uploads/)
 cd backend;  python -m pytest          # backend
 cd frontend; npm test                  # frontend
 
@@ -106,7 +114,8 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1 and 2 complete: 83 backend tests, 13 frontend tests, all passing.
-- Initial migration: `backend/migrations/versions/7767ed8b245d_*.py`.
+- Modules 1–3 complete: 119 backend tests, 22 frontend tests, all passing.
+- Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons).
+  Note: Alembic autogenerate writes `Text()` for JSONB columns – change it to `sa.Text()`.
 - Python 3.12 venv at `.venv`. PostgreSQL is **not yet installed** on the dev machine; tests use SQLite.
-- Next: Module 3 (image upload) – plan first, wait for approval.
+- Next: Module 4 (AI progress detection) – plan first, wait for approval.

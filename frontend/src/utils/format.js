@@ -13,6 +13,13 @@ export const STAGE_STATUS_LABELS = {
   verified: "Verified",
 };
 
+export const IMAGE_STATUS_LABELS = {
+  pending_analysis: "Pending analysis",
+  analysed: "Analysed",
+  flagged: "Flagged",
+  approved: "Approved",
+};
+
 export const AREA_TYPE_LABELS = {
   room: "Room",
   bathroom: "Bathroom",

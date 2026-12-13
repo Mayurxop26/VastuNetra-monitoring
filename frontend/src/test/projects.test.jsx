@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ProgressBar } from "../components/ui";
 import AreaCard from "../pages/projects/AreaCard";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 const AREA = {
   id: 1,
@@ -33,16 +34,16 @@ describe("AreaCard permissions", () => {
   const open = async () => userEvent.click(screen.getByRole("button", { name: /Bedroom 1/ }));
 
   it("is read-only for workers", async () => {
-    render(<AreaCard area={AREA} onChanged={vi.fn()}
-      permissions={{ can_manage: false, can_update_stages: false, can_verify_stages: false }} />);
+    render(<MemoryRouter><AreaCard area={AREA} onChanged={vi.fn()}
+      permissions={{ can_manage: false, can_update_stages: false, can_verify_stages: false }} /></MemoryRouter>);
     await open();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByText("Edit weights")).not.toBeInTheDocument();
   });
 
   it("lets engineers change status but not verify", async () => {
-    render(<AreaCard area={AREA} onChanged={vi.fn()}
-      permissions={{ can_manage: false, can_update_stages: true, can_verify_stages: false }} />);
+    render(<MemoryRouter><AreaCard area={AREA} onChanged={vi.fn()}
+      permissions={{ can_manage: false, can_update_stages: true, can_verify_stages: false }} /></MemoryRouter>);
     await open();
     const select = screen.getByRole("combobox", { name: "Brickwork status" });
     expect(screen.getByRole("option", { name: "Verified" })).toBeDisabled();
@@ -52,8 +53,8 @@ describe("AreaCard permissions", () => {
   });
 
   it("shows weight editing for managers", async () => {
-    render(<AreaCard area={AREA} onChanged={vi.fn()}
-      permissions={{ can_manage: true, can_update_stages: true, can_verify_stages: true }} />);
+    render(<MemoryRouter><AreaCard area={AREA} onChanged={vi.fn()}
+      permissions={{ can_manage: true, can_update_stages: true, can_verify_stages: true }} /></MemoryRouter>);
     await open();
     expect(screen.getByText("Edit weights")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Plastering status" })).toBeInTheDocument();

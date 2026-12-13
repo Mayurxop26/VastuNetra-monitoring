@@ -68,14 +68,19 @@ export default function ProjectDetailPage() {
           <Link to="/projects" className="small">← Projects</Link>
           <h1>{project.name} <Badge value={project.status} labels={PROJECT_STATUS_LABELS} /></h1>
         </div>
-        {perms.can_manage && (
-          <div className="header-actions">
+        <div className="header-actions">
+          {project.status !== "cancelled" && (
+            <Link to={`/upload?project=${id}`} className="btn">Upload photos</Link>
+          )}
+          {perms.can_manage && (
+            <>
             <Link to={`/projects/${id}/edit`} className="btn btn-light">Edit</Link>
             {project.status !== "cancelled" && (
               <button className="btn btn-danger" onClick={cancelProject}>Cancel project</button>
             )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
       <Alert>{error}</Alert>
 

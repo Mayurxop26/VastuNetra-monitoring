@@ -6,7 +6,7 @@ import logging
 
 from flask import jsonify
 from marshmallow import ValidationError as MarshmallowValidationError
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import HTTPException, RequestEntityTooLarge
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +65,11 @@ def register_error_handlers(app):
     @app.errorhandler(MarshmallowValidationError)
     def handle_validation_error(err: MarshmallowValidationError):
         return error_response("VALIDATION_ERROR", "Invalid input data.", 422, err.messages)
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def handle_too_large(err):
+        limit_mb = (app.config.get("MAX_CONTENT_LENGTH") or 0) // (1024 * 1024)
+        return error_response("FILE_TOO_LARGE", f"Upload is larger than the {limit_mb} MB request limit.", 413)
 
     @app.errorhandler(HTTPException)
     def handle_http_exception(err: HTTPException):

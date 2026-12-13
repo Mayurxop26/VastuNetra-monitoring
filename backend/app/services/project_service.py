@@ -270,6 +270,10 @@ def update_area(area: SiteArea, data: dict) -> SiteArea:
 
 
 def delete_area(area: SiteArea) -> None:
+    from ..models import SiteImage
+
+    if db.session.query(SiteImage.id).filter_by(area_id=area.id).first():
+        raise Conflict("This area has photos and cannot be deleted.", code="AREA_HAS_IMAGES")
     db.session.delete(area)
     db.session.commit()
 

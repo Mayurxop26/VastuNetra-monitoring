@@ -24,9 +24,18 @@ class Config:
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=_int_env("JWT_REFRESH_DAYS", 7))
 
     CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
-    UPLOAD_FOLDER = str(ROOT_DIR / "uploads")
+    UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER") or str(ROOT_DIR / "uploads")
     BCRYPT_ROUNDS = 12
     MAX_PER_PAGE = 100
+
+    # Module 3 - image uploads
+    STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local")
+    MAX_IMAGE_BYTES = _int_env("MAX_IMAGE_MB", 10) * 1024 * 1024
+    MAX_CONTENT_LENGTH = 25 * 1024 * 1024  # whole request (two photos + form fields)
+    MIN_IMAGE_LONG_SIDE = _int_env("MIN_IMAGE_LONG_SIDE", 640)
+    MIN_IMAGE_SHORT_SIDE = _int_env("MIN_IMAGE_SHORT_SIDE", 480)
+    MAX_IMAGE_PIXELS = 50_000_000
+    THUMBNAIL_SIZE = 400
 
 
 class DevelopmentConfig(Config):

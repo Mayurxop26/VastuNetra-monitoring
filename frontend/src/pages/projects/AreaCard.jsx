@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { projectsApi } from "../../api";
 import { errorMessage } from "../../api/client";
 import { Alert, ProgressBar } from "../../components/ui";
@@ -107,6 +108,10 @@ export default function AreaCard({ area, permissions, onChanged }) {
             </tbody>
           </table>
 
+          <div className="area-actions">
+            <Link to={`/areas/${area.id}/images`} className="btn btn-sm btn-light">Photo history</Link>
+            <Link to={`/upload?project=${area.project_id}&area=${area.id}`} className="btn btn-sm">Upload photos</Link>
+          </div>
           {permissions.can_manage && (
             <div className="area-actions">
               {editingWeights ? (

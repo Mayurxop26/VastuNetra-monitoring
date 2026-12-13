@@ -54,10 +54,10 @@ describe("ProtectedRoute", () => {
 describe("role-aware navigation", () => {
   it("gives each role the right menu", () => {
     const labels = (role) => navItemsFor(role).map((i) => i.label);
-    expect(labels("admin")).toEqual(["Projects", "New Project", "User Management"]);
-    expect(labels("project_manager")).toEqual(["Projects", "New Project"]);
-    expect(labels("site_engineer")).toEqual(["Projects"]);
-    expect(labels("worker")).toEqual(["Projects"]);
+    expect(labels("admin")).toEqual(["Projects", "Upload Photos", "New Project", "User Management"]);
+    expect(labels("project_manager")).toEqual(["Projects", "Upload Photos", "New Project"]);
+    expect(labels("site_engineer")).toEqual(["Projects", "Upload Photos"]);
+    expect(labels("worker")).toEqual(["Projects", "Upload Photos"]);
   });
 
   it("renders the admin sidebar with User Management", () => {

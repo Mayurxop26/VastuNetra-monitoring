@@ -14,7 +14,34 @@ export const usersApi = {
   setActive: (id, is_active) => api.patch(`/users/${id}/status`, { is_active }).then((r) => r.data.user),
 };
 
+/** Paths like "/api/images/1/file" -> relative to the axios baseURL. */
+const apiPath = (url) => url.replace(/^\/api/, "");
+
+export const imagesApi = {
+  rules: () => api.get("/images/rules").then((r) => r.data),
+  upload: (areaId, { stage, previousStage, current, previous }, onProgress) => {
+    const form = new FormData();
+    form.append("stage", stage);
+    if (previousStage) form.append("previous_stage", previousStage);
+    form.append("current", current);
+    if (previous) form.append("previous", previous);
+    return api
+      .post(`/areas/${areaId}/images`, form, {
+        onUploadProgress: (e) => onProgress?.(e.total ? Math.round((e.loaded / e.total) * 100) : null),
+      })
+      .then((r) => r.data);
+  },
+  list: (areaId, params) => api.get(`/areas/${areaId}/images`, { params }).then((r) => r.data),
+  baseline: (areaId) => api.get(`/areas/${areaId}/baseline`).then((r) => r.data),
+  get: (id) => api.get(`/images/${id}`).then((r) => r.data),
+  review: (id, status, note) => api.patch(`/images/${id}/status`, { status, note: note || null }).then((r) => r.data.image),
+  comparisons: (areaId) => api.get(`/areas/${areaId}/comparisons`).then((r) => r.data.items),
+  /** Protected files need the auth header, so they are fetched as blobs. */
+  blob: (url) => api.get(apiPath(url), { responseType: "blob" }).then((r) => r.data),
+};
+
 export const projectsApi = {
+  getArea: (areaId) => api.get(`/areas/${areaId}`).then((r) => r.data.area),
   meta: () => api.get("/projects/meta").then((r) => r.data),
   list: (params) => api.get("/projects", { params }).then((r) => r.data),
   get: (id) => api.get(`/projects/${id}`).then((r) => r.data.project),

@@ -58,3 +58,9 @@ cd ..\frontend; npm test
 ```powershell
 pip install -r ai/requirements.txt   # large download (PyTorch)
 ```
+
+## Photo uploads (Module 3)
+- Photos are stored under `uploads/` (git-ignored) unless `UPLOAD_FOLDER` is set in `.env`.
+- Limits are configurable in `.env`: `MAX_IMAGE_MB`, `MIN_IMAGE_LONG_SIDE`, `MIN_IMAGE_SHORT_SIDE`.
+- After pulling Module 3, run `pip install -r requirements.txt` (adds Pillow) and `flask db upgrade` (adds the image tables).
+- On a phone, open the frontend over your LAN (e.g. `npm run dev -- --host`) to use "Take photo" with the camera.

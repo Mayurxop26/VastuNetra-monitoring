@@ -17,6 +17,7 @@ export const ALL_ROLES = Object.values(ROLES);
 /** Sidebar items; each lists the roles that may see it. */
 export const NAV_ITEMS = [
   { to: "/projects", label: "Projects", roles: ALL_ROLES },
+  { to: "/upload", label: "Upload Photos", roles: ALL_ROLES },
   { to: "/projects/new", label: "New Project", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
   { to: "/admin/users", label: "User Management", roles: [ROLES.ADMIN] },
 ];

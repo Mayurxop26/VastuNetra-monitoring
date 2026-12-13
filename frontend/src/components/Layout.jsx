@@ -18,6 +18,7 @@ export default function Layout() {
         <header className="worker-bar">
           <Link to="/projects" className="worker-brand">VastuNetra</Link>
           <span className="worker-name">{user.name}</span>
+          <Link to="/upload" className="btn btn-big">Upload photo</Link>
           <button className="btn btn-big btn-light" onClick={handleLogout}>Log out</button>
         </header>
         <main className="worker-main">
