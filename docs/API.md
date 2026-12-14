@@ -742,3 +742,89 @@ authenticity ELA / copy-move images are now sent with an `ETag` and `Cache-Contr
 `max-age=3600`). The browser always revalidates (cheap `304 Not Modified` when unchanged), so a re-created
 database can never show an old picture under a reused id.
 
+
+---
+
+## Module 7 – Finance
+Rules, roles and formulas: [FINANCE.md](FINANCE.md). Money is a string with 2 decimals, currency INR.
+"PM" = effective project role PM. Non-members get 404 for every project-scoped call.
+
+### Transaction object
+```json
+{"id": 5, "project": {"id": 1, "name": "..."}, "area": {"id": 2, "name": "..."} | null,
+ "stage": "foundation" | null, "stage_label": "Foundation" | null,
+ "category": "material", "category_label": "Material", "description": "Cement 50 bags",
+ "vendor": {"id": 3, "name": "..."} | null, "amount": "18500.00", "currency": "INR",
+ "payment_mode": "upi", "payment_mode_label": "UPI", "reference_no": "UPI-778812" | null, "txn_date": "2026-12-14",
+ "receipt": {"name": "bill.pdf", "mime_type": "application/pdf", "size": 1234, "url": "/api/finance/transactions/5/receipt"} | null,
+ "entered_by": {"id": 4, "name": "..."}, "status": "pending" | "approved" | "rejected",
+ "approved_by": {"id": 2, "name": "..."} | null, "reviewed_at": "..." | null, "review_note": "..." | null,
+ "labour": {"worker": {"id": 7, "name": "..."} | null, "worker_name": "...", "days": "6", "rate": "750.00", "amount": "4500.00"} | null,
+ "created_at": "...", "updated_at": "...", "can_edit": true, "can_review": false}
+```
+`approved_by` is the person who approved **or** rejected it.
+
+### `POST /projects/<id>/transactions` (Admin, PM, Site Engineer) – `multipart/form-data`
+Fields: `txn_date` (required, not in the future), `category`, `description` (2–500), `amount` (> 0; not needed for
+labour), `payment_mode`, optional `reference_no`, `vendor_id` (active vendor), `area_id` (of this project), `stage`,
+`receipt` (file). Labour: `labour_worker_id` (a Worker member) **or** `labour_worker_name`, `labour_days`,
+`labour_rate`; amount = days × rate (a different `amount` → 422). → `201 {"transaction"}`, status `pending`.
+Errors: 403 Worker, 422 `VALIDATION_ERROR` (details per field), 422 `UNSUPPORTED_FILE_TYPE` / `INVALID_RECEIPT`,
+413 `FILE_TOO_LARGE`.
+
+### `GET /finance/transactions`
+Visible transactions: Admin all; PM all of their projects; Site Engineer only the ones they entered; Worker 403.
+Query: `project_id`, `status`, `category`, `stage`, `area_id`, `vendor_id`, `date_from`, `date_to` (YYYY-MM-DD),
+`search` (description, reference, vendor name), `mine=true`, `page`, `per_page`. Newest first.
+→ `{"items", "page", "per_page", "total", "pages", "currency": "INR",
+"totals": {"pending": {"amount", "count"}, "approved": {...}, "rejected": {...}}}` (totals of the whole filtered list).
+
+### `GET /finance/transactions/<id>` · `PATCH /finance/transactions/<id>` (JSON)
+PATCH only while `pending`, by the person who entered it or a PM/Admin. Same fields as create (no receipt).
+`409 TRANSACTION_LOCKED` once approved/rejected; `409 LABOUR_CATEGORY_LOCKED` when changing a labour payment's
+category. Audited `finance.edited` with the field names.
+
+### `POST /finance/transactions/<id>/receipt` (multipart `receipt`) · `GET /finance/transactions/<id>/receipt`
+Attach/replace while pending (same rules as PATCH). GET returns the file (`private, no-cache`); `404 NO_RECEIPT`.
+
+### `POST /finance/transactions/<id>/approve` (Admin, PM) – body optional `{"note"}`
+### `POST /finance/transactions/<id>/reject` (Admin, PM) – body `{"note"}` required (3–500)
+`403 SELF_APPROVAL_NOT_ALLOWED` when a PM approves their own entry (Admin may). `409 ALREADY_REVIEWED`.
+Approval may create `over_budget` notifications; rejection notifies the person who entered it (`expense_rejected`).
+
+### `GET /finance/approvals?project_id=` (Admin, PM)
+Pending transactions of the projects the user manages, oldest first, with `totals`. Site Engineer/Worker 403.
+
+### `GET /finance/my-payments` (anyone; meant for Workers)
+`{"currency": "INR", "approved_total", "pending_total", "items": [{"id", "date", "project", "days", "rate", "amount", "status", "payment_mode", "payment_mode_label"}]}` – only labour payments linked to the caller's account.
+
+### `GET /projects/<id>/finance/summary` (Admin, PM)
+```json
+{"project": {...}, "currency": "INR",
+ "totals": {"key": "total", "label": "Whole project", "budget", "spent", "pending", "remaining", "percent_used", "status"},
+ "allocation": {"project_budget", "allocated", "unallocated", "over_allocated": false},
+ "categories": [ {row per category} ], "stages": [ {row per stage}, {"key": null, "label": "Not linked to a stage", ...} ],
+ "alerts": [{"scope": "project|category|stage|allocation", "key", "label", "status", "message"}],
+ "spend_vs_progress": {"status": "ok|flagged|cannot_check", "flagged", "spent_percent", "verified_percent",
+                       "gap_points", "gap_limit_points": 20, "min_spend_percent": 10,
+                       "progress_source": "verified_stages", "rule": "...", "explanation": "..."},
+ "near_limit_percent": 90}
+```
+Row `status`: `ok` / `near` (≥ 90 %) / `over` (> 100 %) / `no_budget` (spent without budget) / `none`.
+
+### `GET /projects/<id>/budget` (Admin, PM) · `PUT /projects/<id>/budget` (Admin, PM)
+PUT body `{"lines": [{"category": "material", "stage": "foundation" | null, "amount": "100000"}]}` is the **full**
+split: lines left out are set to 0 (never deleted). Duplicate category/stage → 422. Each change audited
+`budget.changed` with old/new amount. Response: `{"project", "lines", "summary"}`.
+
+### `GET /projects/<id>/finance/options` (Admin, PM, Site Engineer)
+`{"project", "areas": [{"id", "name"}], "workers": [{"id", "name"}], "permissions": {...}}` for the add-expense form.
+
+### Vendors
+- `GET /vendors?search=&active=true|false` – Admin/PM get full details; Site Engineers get `{"id", "name", "is_active"}` only; Workers 403.
+- `POST /vendors` (Admin, PM) `{"name", "phone"?, "gstin"?, "address"?}` → 201. `409 VENDOR_EXISTS` (name, case-insensitive). GSTIN is upper-cased and checked (15 characters, Indian format).
+- `PATCH /vendors/<id>` (Admin, PM) – any field, incl. `is_active` (deactivate; no delete).
+
+### Changes to earlier modules
+- `DELETE /areas/<id>` also returns `409 AREA_HAS_TRANSACTIONS` when expenses are linked to the area.
+- New notification kinds: `expense_submitted`, `expense_rejected`, `over_budget`.

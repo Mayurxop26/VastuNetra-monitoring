@@ -339,6 +339,10 @@ def delete_area(area: SiteArea) -> None:
 
     if db.session.query(SiteImage.id).filter_by(area_id=area.id).first():
         raise Conflict("This area has photos and cannot be deleted.", code="AREA_HAS_IMAGES")
+    from ..models import FinanceTransaction
+
+    if db.session.query(FinanceTransaction.id).filter_by(area_id=area.id).first():
+        raise Conflict("This area has expenses and cannot be deleted.", code="AREA_HAS_TRANSACTIONS")
     db.session.delete(area)
     db.session.commit()
 

@@ -58,7 +58,8 @@ describe("role-aware navigation", () => {
       "Authenticity Queue", "New Project", "User Management", "Add User", "Finance", "Reports"]);
     expect(labels("project_manager")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
       "Authenticity Queue", "New Project", "Finance", "Reports"]);
-    expect(labels("site_engineer")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review"]);
+    expect(labels("site_engineer")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
+      "Finance"]);
     expect(labels("worker")).toEqual(["Projects", "Upload Photos", "My Photos"]);
   });
 

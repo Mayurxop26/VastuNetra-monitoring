@@ -1,11 +1,5 @@
 /** Placeholder for the Phase 2 modules. Deliberately shows no numbers or sample charts. */
 const PLANNED = {
-  finance: {
-    title: "Finance",
-    module: "Module 7",
-    items: ["Budget per project and per stage", "Expenses with bills/receipts", "Payments to contractors and workers",
-            "Budget vs actual spend, linked to verified progress"],
-  },
   reports: {
     title: "Reports",
     module: "Module 8",

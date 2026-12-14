@@ -40,7 +40,7 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 | 5 | Image authenticity (manipulation / AI-generated detection) | ✅ Done |
 | 6 | Progress monitoring (previous vs current comparison, timeline) | ✅ Done |
 | – | Home dashboard per role + demo seed ("75% demo") | ✅ |
-| 7 | Finance | ⏳ Next (menu page says "not built yet") |
+| 7 | Finance | ✅ Done |
 | 8 | Reports | Phase 2 (menu page says "not built yet") |
 
 ## Hard rules (always follow)
@@ -128,7 +128,8 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 - **Demo phase ("75% demo")** – README.md (run steps) + `docs/DEMO.md` (demo script, viva questions).
   - Home `/` = `DashboardPage` from `GET /api/dashboard` (`dashboard_service`, reuses progress/inbox/authenticity
     code; null + reason, never 0). Worker home = big buttons + own photo counts. Login lands on `/`.
-  - Finance/Reports menu items (Admin/PM) → `ComingSoonPage` (planned features, "not built yet", no badge, no numbers).
+  - Reports menu item (Admin/PM) → `ComingSoonPage` (planned features, "not built yet", no badge, no numbers).
+    Finance is real since Module 7 (Admin/PM/Engineer menu; Worker "My payments" button).
   - Notification bell removed from the menu at the user's request (`NotificationBell` component and the
     notifications API remain; notifications are still created).
   - `flask seed-demo` (`services/demo_seed.py`): 3 demo users (`*@demo.vastunetra.test`, password `DEMO_PASSWORD`),
@@ -141,6 +142,21 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     audited `user.updated` with field names only; email change = new login; 409 EMAIL_EXISTS).
   - Tokens are shared by all tabs (localStorage); `AuthContext` listens to `storage` events so every tab follows
     the latest login/logout (otherwise a tab could show Admin while sending a PM token → 403).
+
+- **Finance (Module 7)** – details in `docs/FINANCE.md`.
+  - DECIMAL(14,2) INR, summed with `Decimal`, API strings `"18500.00"`; UI `formatMoney` → `₹18,500.00`.
+  - Tables `budget_lines` (category + optional stage, expression unique index, never deleted → ₹0), `vendors`
+    (deactivate only), `finance_transactions` (no delete endpoint), `labour_payments` (1:1, amount = days × rate on server).
+  - Roles: Admin all; effective PM sees all of the project, sets budget, approves/rejects; Site Engineer enters and
+    sees only own entries + vendor names; Worker only `GET /finance/my-payments`. Non-members 404.
+  - Flow: pending → approved/rejected (reject needs a note); locked after review (409 `TRANSACTION_LOCKED`); no
+    self-approval except Admin (403 `SELF_APPROVAL_NOT_ALLOWED`). Notifications `expense_submitted`,
+    `expense_rejected`, `over_budget` (dedupe per line). Audited `finance.*`, `budget.changed`, `vendor.*`.
+  - Spent = approved only. Status ok / near (≥90 %) / over (>100 %) / no_budget. Split > project budget = warning.
+  - Spend vs progress: flag when Spent % − Verified % ≥ `FINANCE_SPEND_GAP_POINTS` (20) and Spent % ≥
+    `FINANCE_MIN_SPEND_PERCENT` (10); Verified progress only, never AI; "cannot_check" when budget ₹0 or no areas.
+  - Receipts jpg/png/webp/pdf ≤ `MAX_RECEIPT_MB`, content-checked, `finance/<project>/<date>/<uuid>.<ext>`.
+  - Areas with expenses cannot be deleted (409 `AREA_HAS_TRANSACTIONS`). No demo finance data in `seed-demo`.
 
 ## Layout
 ```
@@ -201,10 +217,11 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–6 + demo phase complete: 207 backend, 62 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–7 + demo phase complete: 233 backend, 76 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
-  project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs).
+  project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs)
+  → `5cc0f1cd176b` (budget_lines, vendors, finance_transactions, labour_payments, finance notification kinds).
   Autogenerate misses CHECK constraints – add them by hand.
   Note: Alembic autogenerate writes `Text()` for JSONB columns – change it to `sa.Text()`.
 - Python 3.12 venv at `.venv`. PostgreSQL is **not yet installed** on the dev machine; tests use SQLite.
@@ -214,4 +231,4 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 - Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. Real-photo test (14 Dec 2026, 5 demo photos × 6 edits): clone 5/5, reuse 5/5, Photoshop tag noticed, **splice
   and low-quality patch 0/5**, stripped EXIF → Authentic; AI detector 0.00 on all, **not tested on AI images**.
   Results in `docs/AI_PIPELINE.md` (Module 5 §5) and `docs/DEMO.md` Q17b.
-- Next: Module 7 (finance) – plan first, wait for approval.
+- Next: Module 8 (reports) – plan first, wait for approval.

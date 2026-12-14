@@ -389,3 +389,37 @@ a.stat:hover { border-color: var(--primary, #1f6f5c); }
 .edit-user-form .form-errors { grid-column: 1 / -1; }
 .edit-user-actions { display: flex; gap: 0.4rem; }
 @media (max-width: 800px) { .edit-user-form { grid-template-columns: 1fr; } }
+
+/* Module 7 - finance */
+.inline-field { display: inline-flex; align-items: center; gap: 0.4rem; }
+.badge-fin-pending { background: #fff3e0; color: var(--warn); }
+.badge-fin-approved { background: #e3f2e6; color: var(--ok); }
+.badge-fin-rejected { background: #fdecea; color: var(--danger); }
+.badge-budget-ok { background: #e3f2e6; color: var(--ok); }
+.badge-budget-near { background: #fff3e0; color: var(--warn); }
+.badge-budget-over, .badge-budget-no_budget { background: #fdecea; color: var(--danger); }
+.badge-spend-ok { background: #e3f2e6; color: var(--ok); }
+.badge-spend-flagged { background: #fdecea; color: var(--danger); }
+.badge-spend-cannot_check { background: #eceff3; color: #4a5561; }
+.spend-check { border-left: 4px solid #cfd6dd; }
+.spend-check.spend-ok { border-left-color: var(--ok); }
+.spend-check.spend-flagged { border-left-color: var(--danger); }
+.table tr.row-danger td { background: #fff5f4; }
+.alert-list { margin: 0; padding-left: 1.2rem; }
+.alert-list li { margin: 0.2rem 0; }
+.danger-text { color: var(--danger); }
+.ok-text { color: var(--ok); }
+.row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.5rem; }
+.txn-detail { border: 2px solid var(--primary); margin-bottom: 1rem; }
+.detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0.5rem 0; }
+.detail-list dt { color: var(--muted); }
+.detail-list dd { margin: 0; }
+.review-box { border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.75rem; display: grid; gap: 0.5rem; max-width: 560px; }
+.btn-ok { background: var(--ok); }
+.labour-box { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; display: grid; gap: 0.5rem; }
+.radio-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.form-inline { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.form-inline .card-title { width: 100%; }
+.payment-list { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.payment-amount { font-size: 1.6rem; font-weight: 700; }
+.big-text { font-size: 1.2rem; }

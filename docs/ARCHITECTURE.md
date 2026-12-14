@@ -104,6 +104,14 @@ services (`progress_service.project_rollup`, `workflow_service.inbox`, `authenti
 so its figures always match the project pages. Demo data: `services/demo_seed.py` (`flask seed-demo`) uploads the
 photos in `demo_photos/` through the normal upload service; AI results only come from the worker.
 
+## Finance (Module 7)
+`finance_service` (rules in [FINANCE.md](FINANCE.md)): permissions from `project_service.permissions` (view all /
+approve = PM+, enter = Site Engineer+), visible-transaction filter, receipt checks (Pillow / PDF markers) stored via
+`StorageService`, approval flow (no self-approval except Admin, locked after review), budget lines (full-set PUT,
+never deleted, audited), budget-vs-actual summed with `Decimal`, over-budget notifications (dedupe key), and the
+spend-vs-progress rule using `project_service.project_verified_progress`. Tables: `budget_lines`, `vendors`,
+`finance_transactions`, `labour_payments`.
+
 ## Frontend
 - `src/api/` axios client (token header, automatic refresh) + endpoint wrappers
 - `src/context/AuthContext.jsx` session state
@@ -111,7 +119,8 @@ photos in `demo_photos/` through the normal upload service; AI results only come
 - `src/pages/` Login, Register, admin/UserManagement, projects/(List, Detail, Form, AreaCard, MembersPanel),
   images/(UploadPage, AreaGalleryPage + ImageModal, AreaTimelinePage, MySubmissionsPage),
   review/(ReviewQueuePage = authenticity queue, ReviewInboxPage = photos to review),
-  projects/(ProgressPanel, SchedulePanel), DashboardPage (home `/`), ComingSoonPage (Finance/Reports, Phase 2)
+  projects/(ProgressPanel, SchedulePanel), DashboardPage (home `/`), finance/(FinancePage with tabs, MyPaymentsPage),
+  ComingSoonPage (Reports, Phase 2)
 - Module 6 components: `WorkflowPanel` (steps, site review, history), `ComparisonViewer` (slider / side by side,
   heatmap and segmentation overlays), `NotificationBell` (unread count polled every 60 s; not shown in the menu at present)
 - `src/components/DropZone.jsx` drag-and-drop / camera capture (`capture="environment"`) with preview and pre-checks;

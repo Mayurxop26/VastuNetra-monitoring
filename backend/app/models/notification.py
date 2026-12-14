@@ -3,7 +3,9 @@ from ..extensions import db
 from ..utils.time import utcnow
 from .project import _in
 
-NOTIFICATION_KINDS = ("upload_to_review", "suspicious_image", "stage_delayed", "photo_rejected")
+NOTIFICATION_KINDS = ("upload_to_review", "suspicious_image", "stage_delayed", "photo_rejected",
+                      # Module 7 - finance
+                      "expense_submitted", "expense_rejected", "over_budget")
 
 
 class Notification(db.Model):

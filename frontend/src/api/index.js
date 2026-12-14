@@ -109,3 +109,29 @@ export const notificationsApi = {
   read: (id) => api.post(`/notifications/${id}/read`).then((r) => r.data.notification),
   readAll: () => api.post("/notifications/read-all").then((r) => r.data.marked),
 };
+
+/** Module 7 - finance. Money values are strings like "18500.00" (INR). */
+export const financeApi = {
+  summary: (projectId) => api.get(`/projects/${projectId}/finance/summary`).then((r) => r.data),
+  budget: (projectId) => api.get(`/projects/${projectId}/budget`).then((r) => r.data),
+  saveBudget: (projectId, lines) => api.put(`/projects/${projectId}/budget`, { lines }).then((r) => r.data),
+  options: (projectId) => api.get(`/projects/${projectId}/finance/options`).then((r) => r.data),
+  create: (projectId, formData) =>
+    api.post(`/projects/${projectId}/transactions`, formData).then((r) => r.data.transaction),
+  list: (params) => api.get("/finance/transactions", { params }).then((r) => r.data),
+  get: (id) => api.get(`/finance/transactions/${id}`).then((r) => r.data.transaction),
+  update: (id, data) => api.patch(`/finance/transactions/${id}`, data).then((r) => r.data.transaction),
+  approve: (id, note) => api.post(`/finance/transactions/${id}/approve`, note ? { note } : {}).then((r) => r.data.transaction),
+  reject: (id, note) => api.post(`/finance/transactions/${id}/reject`, { note }).then((r) => r.data.transaction),
+  approvals: (params) => api.get("/finance/approvals", { params }).then((r) => r.data),
+  myPayments: () => api.get("/finance/my-payments").then((r) => r.data),
+  uploadReceipt: (id, file) => {
+    const form = new FormData();
+    form.append("receipt", file);
+    return api.post(`/finance/transactions/${id}/receipt`, form).then((r) => r.data.transaction);
+  },
+  receipt: (id) => api.get(`/finance/transactions/${id}/receipt`, { responseType: "blob" }).then((r) => r.data),
+  vendors: (params) => api.get("/vendors", { params }).then((r) => r.data),
+  createVendor: (data) => api.post("/vendors", data).then((r) => r.data.vendor),
+  updateVendor: (id, data) => api.patch(`/vendors/${id}`, data).then((r) => r.data.vendor),
+};

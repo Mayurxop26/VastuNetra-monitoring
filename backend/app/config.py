@@ -46,6 +46,12 @@ class Config:
     # Module 6 - "today" for stage dates and delays is the site's local date (India: +05:30)
     SITE_UTC_OFFSET = os.getenv("SITE_UTC_OFFSET", "+05:30")
     DELAY_CHECK_INTERVAL_MINUTES = int(os.getenv("DELAY_CHECK_INTERVAL_MINUTES", "60"))
+    # Module 7 - finance. Spend vs progress: flag when spent % is at least GAP points ahead of verified %,
+    # once at least MIN % of the budget is spent. A budget line is "near limit" from NEAR %.
+    FINANCE_SPEND_GAP_POINTS = float(os.getenv("FINANCE_SPEND_GAP_POINTS", "20"))
+    FINANCE_MIN_SPEND_PERCENT = float(os.getenv("FINANCE_MIN_SPEND_PERCENT", "10"))
+    FINANCE_NEAR_LIMIT_PERCENT = float(os.getenv("FINANCE_NEAR_LIMIT_PERCENT", "90"))
+    MAX_RECEIPT_BYTES = _int_env("MAX_RECEIPT_MB", 10) * 1024 * 1024
 
 
 class DevelopmentConfig(Config):

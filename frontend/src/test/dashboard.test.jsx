@@ -94,7 +94,7 @@ describe("DashboardPage", () => {
   });
 });
 
-describe("Phase 2 placeholders", () => {
+describe("Finance and Reports menu", () => {
   it("lists Finance and Reports in the menu without a badge or a bell", () => {
     renderAs("project_manager", <Layout />);
     const nav = screen.getByRole("navigation", { name: "Main" });
@@ -104,9 +104,9 @@ describe("Phase 2 placeholders", () => {
     expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
   });
 
-  it("shows a placeholder page without numbers", () => {
-    renderAs("admin", <ComingSoonPage which="finance" />);
-    expect(screen.getByRole("heading", { name: "Finance" })).toBeInTheDocument();
+  it("shows the Reports placeholder page without numbers", () => {
+    renderAs("admin", <ComingSoonPage which="reports" />);
+    expect(screen.getByRole("heading", { name: "Reports" })).toBeInTheDocument();
     expect(screen.queryByText("Coming in Phase 2")).not.toBeInTheDocument();
     expect(screen.getByText(/not built yet/)).toBeInTheDocument();
   });

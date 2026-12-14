@@ -17,6 +17,8 @@ import MySubmissionsPage from "./pages/images/MySubmissionsPage";
 import { ROLES } from "./utils/roles";
 import DashboardPage from "./pages/DashboardPage";
 import ComingSoonPage from "./pages/ComingSoonPage";
+import FinancePage from "./pages/finance/FinancePage";
+import MyPaymentsPage from "./pages/finance/MyPaymentsPage";
 
 export default function App() {
   return (
@@ -39,7 +41,8 @@ export default function App() {
           <Route path="projects/new" element={<ProjectFormPage />} />
           <Route path="projects/:id/edit" element={<ProjectFormPage />} />
           <Route path="review" element={<ReviewQueuePage />} />
-          <Route path="finance" element={<ComingSoonPage which="finance" />} />
+          <Route path="finance" element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]}><FinancePage /></ProtectedRoute>} />
+          <Route path="my-payments" element={<MyPaymentsPage />} />
           <Route path="reports" element={<ComingSoonPage which="reports" />} />
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>

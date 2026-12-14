@@ -20,6 +20,7 @@ export default function Layout() {
           <span className="worker-name">{user.name}</span>
           <Link to="/upload" className="btn btn-big">Upload photo</Link>
           <Link to="/my-submissions" className="btn btn-big btn-light">My photos</Link>
+          <Link to="/my-payments" className="btn btn-big btn-light">My payments</Link>
           <button className="btn btn-big btn-light" onClick={handleLogout}>Log out</button>
         </header>
         <main className="worker-main">

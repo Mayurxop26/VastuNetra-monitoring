@@ -30,7 +30,10 @@ Log in as **pm@demo.vastunetra.test**.
 - Progress card: **Verified 15 %** vs **AI-estimated 56.8 %**, side by side and never mixed.
   *Say:* "Verified is what a PM signed off. The AI estimate comes from the photos and always shows its confidence.
   The lowest confidence here is 55 %, so the card says **Requires manual verification**."
-- Menu: **Finance** and **Reports** open a page that lists the planned features and says they are not built yet, with no fake numbers.
+- Menu: **Finance** (Module 7) – budget summary, expenses with receipts, approval queue, budget split, vendors; the
+  Site Engineer sees *My expenses* + *Add expense*, the Worker a *My payments* button. No demo finance data: enter one
+  expense live (Engineer), approve it (PM) and show the budget summary and the spend-vs-progress check (see `docs/FINANCE.md`).
+- **Reports** opens a page that lists the planned features and says it is not built yet, with no fake numbers.
 
 ### 2. The AI comparison (the main part) – 3 min
 Projects → VastuNetra Demo House → **Ground floor slab** → *Photos* → **Compare (slider / overlays)**.
@@ -82,7 +85,7 @@ Back as PM:
 - **Audit** tab: every step with who and when (upload, AI analysis, authenticity, approvals, stage changes).
 
 ### Closing line
-"Six of the eight modules are complete and tested: about 300 automated tests. Finance and Reports come in Phase 2.
+"Seven of the eight modules are complete and tested: over 350 automated tests. Reports comes in Phase 2.
 Every AI number has a confidence score, and nothing low-confidence is shown without 'Requires manual verification'."
 
 ---
@@ -264,7 +267,7 @@ authenticity decision, approval and stage change is logged with the user (or "Sy
 - Confidence calibration.
 - Several photos per area per visit.
 - Per-wall stage detection.
-- Then Phase 2: Finance and Reports.
+- Then Phase 2: Reports; reversal entries for approved expenses.
 
 **Q25. How did you test it?**
 About 315 automated tests: 207 backend (pytest), 62 frontend (Vitest), 47 AI.

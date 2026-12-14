@@ -79,6 +79,7 @@ function WorkerHome({ d }) {
       <div className="worker-actions">
         <Link to="/upload" className="btn btn-big">Upload photo</Link>
         <Link to="/my-submissions" className="btn btn-big btn-light">My photos</Link>
+        <Link to="/my-payments" className="btn btn-big btn-light">My payments</Link>
       </div>
       <div className="stats">
         <Stat label="Waiting for review" value={m.waiting} />
