@@ -11,7 +11,6 @@ vi.mock("../api", () => ({
 import { dashboardApi } from "../api";
 import Layout from "../components/Layout";
 import { AuthContext } from "../context/AuthContext";
-import ComingSoonPage from "../pages/ComingSoonPage";
 import DashboardPage from "../pages/DashboardPage";
 /* eslint-enable import/first */
 
@@ -102,12 +101,5 @@ describe("Finance and Reports menu", () => {
     expect(within(nav).getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports");
     expect(screen.queryByText("Coming in Phase 2")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
-  });
-
-  it("shows the Reports placeholder page without numbers", () => {
-    renderAs("admin", <ComingSoonPage which="reports" />);
-    expect(screen.getByRole("heading", { name: "Reports" })).toBeInTheDocument();
-    expect(screen.queryByText("Coming in Phase 2")).not.toBeInTheDocument();
-    expect(screen.getByText(/not built yet/)).toBeInTheDocument();
   });
 });

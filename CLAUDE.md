@@ -41,7 +41,7 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 | 6 | Progress monitoring (previous vs current comparison, timeline) | ✅ Done |
 | – | Home dashboard per role + demo seed ("75% demo") | ✅ |
 | 7 | Finance | ✅ Done |
-| 8 | Reports | Phase 2 (menu page says "not built yet") |
+| 8 | Dashboards, analytics, reports, UI pass, demo prep | ✅ Done |
 
 ## Hard rules (always follow)
 1. **Never fabricate AI results.** No random percentages, no hardcoded/mock outputs presented as real results.
@@ -128,12 +128,11 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 - **Demo phase ("75% demo")** – README.md (run steps) + `docs/DEMO.md` (demo script, viva questions).
   - Home `/` = `DashboardPage` from `GET /api/dashboard` (`dashboard_service`, reuses progress/inbox/authenticity
     code; null + reason, never 0). Worker home = big buttons + own photo counts. Login lands on `/`.
-  - Reports menu item (Admin/PM) → `ComingSoonPage` (planned features, "not built yet", no badge, no numbers).
-    Finance is real since Module 7 (Admin/PM/Engineer menu; Worker "My payments" button).
+  - Finance is real since Module 7 (Admin/PM/Engineer menu; Worker "My payments" button). Reports since Module 8.
   - Notification bell removed from the menu at the user's request (`NotificationBell` component and the
     notifications API remain; notifications are still created).
   - `flask seed-demo` (`services/demo_seed.py`): 3 demo users (`*@demo.vastunetra.test`, password `DEMO_PASSWORD`),
-    project "VastuNetra Demo House", 2 areas, 2 photo pairs from `demo_photos/` (Wikimedia Commons, Khaosaming,
+    project "Sai Residency - Demo G+1 House", 4 areas (2 with photo pairs), 2 photo pairs from `demo_photos/` (Wikimedia Commons, Khaosaming,
     CC BY-SA 3.0 – credits in `demo_photos/CREDITS.md`; photo 3 is for the live upload). Uploads via the normal
     service; never writes AI results; refuses to run twice (fresh DB to re-seed). Stage setups audited `via=demo_setup`.
   - Protected images sent with ETag + `private, no-cache` (`utils/files.send_private_image`).
@@ -156,7 +155,25 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
   - Spend vs progress: flag when Spent % − Verified % ≥ `FINANCE_SPEND_GAP_POINTS` (20) and Spent % ≥
     `FINANCE_MIN_SPEND_PERCENT` (10); Verified progress only, never AI; "cannot_check" when budget ₹0 or no areas.
   - Receipts jpg/png/webp/pdf ≤ `MAX_RECEIPT_MB`, content-checked, `finance/<project>/<date>/<uuid>.<ext>`.
-  - Areas with expenses cannot be deleted (409 `AREA_HAS_TRANSACTIONS`). No demo finance data in `seed-demo`.
+  - Areas with expenses cannot be deleted (409 `AREA_HAS_TRANSACTIONS`).
+
+- **Dashboards, analytics, reports (Module 8)** – endpoints in `docs/API.md` (Module 8).
+  - `dashboard_service` adds per role: project `finance` card (managers), `expense_approvals`, `users` (Admin),
+    `my_areas` (current stage), `recent_uploads`, Worker `my_payments`.
+  - `analytics_service`: progress history **replayed from `stage.status_changed` audit events** + AI results by date
+    (one point per site day, current weights; `history_complete=false` + note when it can't reach live values;
+    never back-filled), stage completion, authenticity counts, finance breakdown. Workers 403; finance only can_manage.
+  - `report_service` (reportlab, pure Python): progress / verification PDFs (Site Engineer+), finance PDF (PM/Admin),
+    transactions CSV (UTF-8 BOM) / XLSX (openpyxl, exact amounts, ₹ format) with `finance_service.list_query`
+    visibility; limits 40 areas with photos, 1500 audit rows, 2000 transactions, 20 000 export rows (422
+    `EXPORT_TOO_LARGE`). PDFs print **"Rs"** (built-in fonts have no ₹). Engineers' verification PDF omits finance.
+  - Frontend: Recharts (`components/charts.jsx`, no animations, empty states with reasons), `pages/reports/ReportsPage`
+    (Admin/PM/Engineer), `components/states.jsx` (Loading/Empty/ErrorState/ErrorBoundary), `utils/download.js`.
+    UI tokens in `styles.css` (slate + amber); ≤900 px fold-out menu; Worker layout = header + 3 big nav buttons.
+  - `seed-demo` also creates finance through the normal services: budget ₹45 L split (₹42.3 L), 4 vendors "(demo)",
+    12 expenses (9 approved, 2 pending, 1 rejected), RCC 105 % over budget. Nothing back-dated.
+  - No new migration in Module 8. Tests read PDFs back with pypdf (tests-only dependency).
+  - `mobile/PLAN.md`: Expo plan (Worker upload with offline queue, Engineer review) – plan only.
 
 ## Layout
 ```
@@ -217,7 +234,7 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–7 + demo phase complete: 233 backend, 76 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–8 complete: 248 backend, 90 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs)
@@ -231,4 +248,4 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 - Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. Real-photo test (14 Dec 2026, 5 demo photos × 6 edits): clone 5/5, reuse 5/5, Photoshop tag noticed, **splice
   and low-quality patch 0/5**, stripped EXIF → Authentic; AI detector 0.00 on all, **not tested on AI images**.
   Results in `docs/AI_PIPELINE.md` (Module 5 §5) and `docs/DEMO.md` Q17b.
-- Next: Module 8 (reports) – plan first, wait for approval.
+- Next: faculty demo; afterwards the mobile app (plan in `mobile/PLAN.md`) – plan first, wait for approval.

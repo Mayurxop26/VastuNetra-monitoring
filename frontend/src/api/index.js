@@ -135,3 +135,10 @@ export const financeApi = {
   createVendor: (data) => api.post("/vendors", data).then((r) => r.data.vendor),
   updateVendor: (id, data) => api.patch(`/vendors/${id}`, data).then((r) => r.data.vendor),
 };
+
+/** Module 8 - chart data, PDF reports, transaction export. Files come back as blobs (auth header needed). */
+export const reportsApi = {
+  analytics: (projectId) => api.get(`/projects/${projectId}/analytics`).then((r) => r.data),
+  pdf: (projectId, kind) => api.get(`/projects/${projectId}/reports/${kind}.pdf`, { responseType: "blob" }),
+  exportTransactions: (params) => api.get("/finance/transactions/export", { params, responseType: "blob" }),
+};

@@ -1,13 +1,52 @@
 # Architecture
 
+## System diagram
+```mermaid
+flowchart LR
+  subgraph Clients
+    W["React web app<br/>(Vite, React Router, Recharts)<br/>frontend/"]
+    M["React Native app<br/>(planned, mobile/PLAN.md)"]
+  end
+  subgraph API["Flask API  (backend/app)"]
+    BP["Blueprints<br/>HTTP + JWT + roles"]
+    SC["Schemas<br/>marshmallow validation"]
+    SV["Services<br/>business rules"]
+    RP["Reports<br/>reportlab PDF, openpyxl, CSV"]
+  end
+  DB[("PostgreSQL<br/>(SQLite in tests)")]
+  FS[["File storage<br/>uploads/ via StorageService"]]
+  Q[("analysis_jobs<br/>DB queue")]
+  subgraph Worker["flask ai-worker  (separate process)"]
+    AI["ai/vastunetra_ai<br/>OpenCV + PyTorch<br/>Hugging Face models, local"]
+  end
+  W -- "HTTPS JSON + Bearer JWT" --> BP
+  M -. "same API" .-> BP
+  BP --> SC --> SV
+  BP --> RP --> SV
+  SV -- SQLAlchemy --> DB
+  SV --> FS
+  SV -- "queue a job on upload" --> Q
+  Q --> Worker
+  AI -- "results, heatmaps,<br/>authenticity reports" --> DB
+  AI --> FS
 ```
- React (Vite)  ──HTTP/JSON + JWT──►  Flask API  ──SQLAlchemy──►  PostgreSQL
-  frontend/                            backend/                     
-                                          │
-                                          └──► ai/ (vastunetra_ai: OpenCV + PyTorch + Hugging Face, local inference)
-                                          └──► uploads/ (site photos, local disk)
- React Native (mobile/, later) ──same API──┘
+Text version:
 ```
+ React (Vite) ──HTTP/JSON + JWT──► Flask API ──SQLAlchemy──► PostgreSQL (SQLite in tests)
+                                     │   ├─► uploads/ (photos, receipts, heatmaps) via StorageService
+                                     │   └─► reports: reportlab PDF, openpyxl XLSX, CSV
+                                     └─► analysis_jobs queue ──► flask ai-worker ──► ai/ (local models)
+ React Native (mobile/, planned) ──same API──┘
+```
+
+## Request flow (example: a worker uploads a photo)
+1. React posts the photo to `POST /api/areas/<id>/images` with the access token.
+2. The blueprint checks the JWT and the user's project role; `image_service` validates the file (Pillow), stores the
+   untouched original and a thumbnail, pairs it with the last approved photo and writes the rows + audit entry.
+3. Two jobs are queued (`progress` for the pair, `authenticity` for each photo).
+4. `flask ai-worker` claims the jobs, runs the AI pipeline and the authenticity checks, saves results with confidence,
+   and notifies reviewers. The AI never changes a stage; a person confirms it in the review screen.
+5. Dashboards, charts and PDF reports read the same rows through the same services, so every screen agrees.
 
 ## Backend layers
 | Layer | Folder | Responsibility |
@@ -18,7 +57,7 @@
 | Models | `app/models/` | SQLAlchemy tables and constraints |
 | Utils | `app/utils/` | `role_required`, pagination, request helpers |
 | Errors | `app/errors.py` | `APIError` classes + handlers producing the single JSON error format |
-| CLI | `app/cli.py` | `flask seed-admin`, `flask create-tables` |
+| CLI | `app/cli.py` | `flask seed-admin`, `flask seed-demo`, `flask ai-worker`, `flask check-delays`, `flask create-tables` |
 
 `create_app(config_name)` in `app/__init__.py` builds the app; configs are in `app/config.py`
 (`development`, `testing`, `production`), with secrets read from the root `.env`.
@@ -112,6 +151,18 @@ never deleted, audited), budget-vs-actual summed with `Decimal`, over-budget not
 spend-vs-progress rule using `project_service.project_verified_progress`. Tables: `budget_lines`, `vendors`,
 `finance_transactions`, `labour_payments`.
 
+## Dashboard, analytics and reports (Module 8)
+- `dashboard_service` – one call per role (Admin: users, all projects with finance; PM: their projects, pending
+  photo and expense approvals, finance; Engineer: review queue, areas with current stage, recent uploads; Worker:
+  own photos and payments).
+- `analytics_service` – chart series. Progress over time is **replayed from the audit log** (`stage.status_changed`)
+  plus AI results by date; it says so when the history is incomplete instead of inventing points.
+- `report_service` – PDFs with reportlab (pure Python, works on Windows; no browser or GTK needed): progress,
+  finance, verification audit; CSV / Excel export of transactions with the same visibility rules as the list.
+- Frontend: `components/charts.jsx` (Recharts, empty states instead of fake data), `pages/reports/ReportsPage`,
+  `components/states.jsx` (Loading / Empty / ErrorState / ErrorBoundary), `utils/download.js` (blob downloads with
+  the auth header).
+
 ## Frontend
 - `src/api/` axios client (token header, automatic refresh) + endpoint wrappers
 - `src/context/AuthContext.jsx` session state
@@ -120,7 +171,7 @@ spend-vs-progress rule using `project_service.project_verified_progress`. Tables
   images/(UploadPage, AreaGalleryPage + ImageModal, AreaTimelinePage, MySubmissionsPage),
   review/(ReviewQueuePage = authenticity queue, ReviewInboxPage = photos to review),
   projects/(ProgressPanel, SchedulePanel), DashboardPage (home `/`), finance/(FinancePage with tabs, MyPaymentsPage),
-  ComingSoonPage (Reports, Phase 2)
+  reports/ReportsPage (charts + downloads)
 - Module 6 components: `WorkflowPanel` (steps, site review, history), `ComparisonViewer` (slider / side by side,
   heatmap and segmentation overlays), `NotificationBell` (unread count polled every 60 s; not shown in the menu at present)
 - `src/components/DropZone.jsx` drag-and-drop / camera capture (`capture="environment"`) with preview and pre-checks;

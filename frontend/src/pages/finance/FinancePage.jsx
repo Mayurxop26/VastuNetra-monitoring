@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { financeApi, projectsApi } from "../../api";
+import { financeApi, projectsApi, reportsApi } from "../../api";
 import { errorDetails, errorMessage } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import { Loading } from "../../components/states";
 import { Alert, FieldError, Pagination } from "../../components/ui";
 import {
   BUDGET_STATUS_LABELS, FINANCE_CATEGORIES, PAYMENT_MODES, STAGE_NAMES, TXN_STATUS_LABELS, formatDate, formatMoney,
 } from "../../utils/format";
 import { ROLES } from "../../utils/roles";
+import { blobErrorMessage, saveResponse } from "../../utils/download";
 
 const MANAGER_TABS = [
   ["summary", "Budget summary"], ["transactions", "Transactions"], ["add", "Add expense"],
@@ -63,7 +65,7 @@ export default function FinancePage() {
   };
 
   if (error) return <Alert>{error}</Alert>;
-  if (!projects) return <p className="muted">Loading…</p>;
+  if (!projects) return <Loading what="Loading projects" />;
 
   return (
     <div>
@@ -322,6 +324,16 @@ export function TransactionsTab({ projectId, manager }) {
 
   const set = (key) => (e) => { setPage(1); setFilters({ ...filters, [key]: e.target.value }); };
   const changed = (t) => { setSelected(t); load(); };
+  const [exporting, setExporting] = useState("");
+  const exportAs = async (format) => {
+    setExporting(format); setError("");
+    const params = { project_id: projectId, format };
+    Object.entries(filters).forEach(([k, v]) => { if (v) params[k] = v; });
+    if (!manager) params.mine = "true";
+    try { saveResponse(await reportsApi.exportTransactions(params), `transactions.${format}`); }
+    catch (e) { setError(await blobErrorMessage(e)); }
+    setExporting("");
+  };
 
   return (
     <div>
@@ -351,6 +363,12 @@ export function TransactionsTab({ projectId, manager }) {
         <label className="inline-field small">From <input type="date" value={filters.date_from} onChange={set("date_from")} aria-label="From date" /></label>
         <label className="inline-field small">To <input type="date" value={filters.date_to} onChange={set("date_to")} aria-label="To date" /></label>
         <button className="btn btn-light btn-sm" onClick={() => { setPage(1); setFilters(EMPTY_FILTERS); }}>Clear</button>
+        <span className="filters-end">
+          <button className="btn btn-light btn-sm" disabled={!!exporting} onClick={() => exportAs("xlsx")}>
+            {exporting === "xlsx" ? "Exporting…" : "Export Excel"}</button>
+          <button className="btn btn-light btn-sm" disabled={!!exporting} onClick={() => exportAs("csv")}>
+            {exporting === "csv" ? "Exporting…" : "Export CSV"}</button>
+        </span>
       </div>
       <Alert>{error}</Alert>
       {selected && <TransactionDetail txn={selected} onClose={() => setSelected(null)} onChanged={changed} />}

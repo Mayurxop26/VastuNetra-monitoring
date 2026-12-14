@@ -34,7 +34,7 @@ Every error has the same shape:
 | 403 | `FORBIDDEN` | Role not allowed |
 | 404 | `NOT_FOUND` | Resource missing, or a project you are not a member of |
 | 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method |
-| 409 | `EMAIL_EXISTS`, `AREA_EXISTS`, `ALREADY_MEMBER`, `DUPLICATE_IMAGE`, `AREA_HAS_IMAGES` | Duplicates / conflicts |
+| 409 | `EMAIL_EXISTS`, `AREA_EXISTS`, `ALREADY_MEMBER`, `DUPLICATE_IMAGE`, `AREA_HAS_IMAGES`, `AREA_HAS_TRANSACTIONS`, `TRANSACTION_LOCKED`, `ALREADY_REVIEWED`, `VENDOR_EXISTS` | Duplicates / conflicts |
 | 413 | `FILE_TOO_LARGE` | Upload over the size limit |
 | 422 | `VALIDATION_ERROR` | Invalid input (see `details`) |
 | 422 | `UNSUPPORTED_FILE_TYPE`, `INVALID_IMAGE`, `IMAGE_TOO_SMALL`, `IMAGE_TOO_LARGE`, `SAME_IMAGE`, `PROJECT_CANCELLED` | Image upload rejected (Module 3) |
@@ -50,6 +50,102 @@ List endpoints accept `?page=1&per_page=20` (max 100) and return:
 `admin`, `project_manager`, `site_engineer`, `worker`.
 
 ---
+
+## Endpoint index
+
+All 89 routes (prefix `/api`). Generated from the Flask URL map; details follow per module.
+
+| Path | Methods | Module |
+|---|---|---|
+| `/analysis/jobs/<int:job_id>` | GET | 4 AI analysis |
+| `/analysis/results/<int:result_id>` | GET | 4 AI analysis |
+| `/analysis/results/<int:result_id>/aligned-previous` | GET | 4 AI analysis |
+| `/analysis/results/<int:result_id>/heatmap` | GET | 4 AI analysis |
+| `/analysis/results/<int:result_id>/segmentation` | GET | 4 AI analysis |
+| `/areas/<int:area_id>` | DELETE | 2 Projects |
+| `/areas/<int:area_id>` | GET | 2 Projects |
+| `/areas/<int:area_id>` | PATCH | 2 Projects |
+| `/areas/<int:area_id>/baseline` | GET | 3 Images |
+| `/areas/<int:area_id>/comparisons` | GET | 3 Images |
+| `/areas/<int:area_id>/images` | GET | 3 Images |
+| `/areas/<int:area_id>/images` | POST | 3 Images |
+| `/areas/<int:area_id>/stage-weights` | PUT | 2 Projects |
+| `/areas/<int:area_id>/stages` | GET | 2 Projects |
+| `/areas/<int:area_id>/stages/<stage>` | PATCH | 2 Projects |
+| `/areas/<int:area_id>/stages/<stage>/plan` | PATCH | 6 Workflow |
+| `/areas/<int:area_id>/timeline` | GET | 6 Workflow |
+| `/audit-log` | GET | 5 Authenticity |
+| `/auth/login` | POST | 1 Auth |
+| `/auth/logout` | POST | 1 Auth |
+| `/auth/me` | GET | 1 Auth |
+| `/auth/refresh` | POST | 1 Auth |
+| `/auth/register` | POST | 1 Auth |
+| `/authenticity/reports/<int:report_id>` | GET | 5 Authenticity |
+| `/authenticity/reports/<int:report_id>/copy-move` | GET | 5 Authenticity |
+| `/authenticity/reports/<int:report_id>/ela` | GET | 5 Authenticity |
+| `/authenticity/reports/<int:report_id>/review` | POST | 5 Authenticity |
+| `/authenticity/review-queue` | GET | 5 Authenticity |
+| `/comparisons/<int:comparison_id>` | GET | 3 Images |
+| `/comparisons/<int:comparison_id>/analysis` | GET | 4 AI analysis |
+| `/comparisons/<int:comparison_id>/analysis` | POST | 4 AI analysis |
+| `/dashboard` | GET | Dashboard |
+| `/finance/approvals` | GET | 7 Finance |
+| `/finance/my-payments` | GET | 7 Finance |
+| `/finance/transactions` | GET | 7 Finance |
+| `/finance/transactions/<int:txn_id>` | GET | 7 Finance |
+| `/finance/transactions/<int:txn_id>` | PATCH | 7 Finance |
+| `/finance/transactions/<int:txn_id>/approve` | POST | 7 Finance |
+| `/finance/transactions/<int:txn_id>/receipt` | GET | 7 Finance |
+| `/finance/transactions/<int:txn_id>/receipt` | POST | 7 Finance |
+| `/finance/transactions/<int:txn_id>/reject` | POST | 7 Finance |
+| `/finance/transactions/export` | GET | 8 Reports |
+| `/health` | GET | Health |
+| `/images/<int:image_id>` | GET | 3 Images |
+| `/images/<int:image_id>/authenticity` | GET | 5 Authenticity |
+| `/images/<int:image_id>/authenticity` | POST | 5 Authenticity |
+| `/images/<int:image_id>/file` | GET | 3 Images |
+| `/images/<int:image_id>/review` | POST | 6 Workflow |
+| `/images/<int:image_id>/status` | PATCH | 3 Images |
+| `/images/<int:image_id>/thumbnail` | GET | 3 Images |
+| `/images/<int:image_id>/workflow` | GET | 6 Workflow |
+| `/images/rules` | GET | 3 Images |
+| `/me/submissions` | GET | 6 Workflow |
+| `/notifications` | GET | 6 Workflow |
+| `/notifications/<int:notification_id>/read` | POST | 6 Workflow |
+| `/notifications/read-all` | POST | 6 Workflow |
+| `/notifications/unread-count` | GET | 6 Workflow |
+| `/projects` | GET | 2 Projects |
+| `/projects` | POST | 2 Projects |
+| `/projects/<int:project_id>` | DELETE | 2 Projects |
+| `/projects/<int:project_id>` | GET | 2 Projects |
+| `/projects/<int:project_id>` | PATCH | 2 Projects |
+| `/projects/<int:project_id>/analytics` | GET | 8 Reports |
+| `/projects/<int:project_id>/areas` | GET | 2 Projects |
+| `/projects/<int:project_id>/areas` | POST | 2 Projects |
+| `/projects/<int:project_id>/assignable-users` | GET | 2 Projects |
+| `/projects/<int:project_id>/audit-log` | GET | 5 Authenticity |
+| `/projects/<int:project_id>/budget` | GET | 7 Finance |
+| `/projects/<int:project_id>/budget` | PUT | 7 Finance |
+| `/projects/<int:project_id>/delays` | GET | 6 Workflow |
+| `/projects/<int:project_id>/finance/options` | GET | 7 Finance |
+| `/projects/<int:project_id>/finance/summary` | GET | 7 Finance |
+| `/projects/<int:project_id>/members` | GET | 2 Projects |
+| `/projects/<int:project_id>/members` | POST | 2 Projects |
+| `/projects/<int:project_id>/members/<int:user_id>` | DELETE | 2 Projects |
+| `/projects/<int:project_id>/progress` | GET | 6 Workflow |
+| `/projects/<int:project_id>/reports/<kind>.pdf` | GET | 8 Reports |
+| `/projects/<int:project_id>/transactions` | POST | 7 Finance |
+| `/projects/meta` | GET | 2 Projects |
+| `/reviews/inbox` | GET | 6 Workflow |
+| `/users` | GET | 1 Users |
+| `/users` | POST | 1 Users |
+| `/users/<int:user_id>` | GET | 1 Users |
+| `/users/<int:user_id>` | PATCH | 1 Users |
+| `/users/<int:user_id>/role` | PATCH | 1 Users |
+| `/users/<int:user_id>/status` | PATCH | 1 Users |
+| `/vendors` | GET | 7 Finance |
+| `/vendors` | POST | 7 Finance |
+| `/vendors/<int:vendor_id>` | PATCH | 7 Finance |
 
 ## Health
 
@@ -828,3 +924,60 @@ split: lines left out are set to 0 (never deleted). Duplicate category/stage →
 ### Changes to earlier modules
 - `DELETE /areas/<id>` also returns `409 AREA_HAS_TRANSACTIONS` when expenses are linked to the area.
 - New notification kinds: `expense_submitted`, `expense_rejected`, `over_budget`.
+
+---
+
+## Module 8 – Dashboard, analytics and reports
+Every figure is computed from database rows at request time with the same services the screens use. Missing data
+is `null` with a reason, never 0. Files are sent with `Content-Disposition: attachment` and
+`Cache-Control: private, no-store`.
+
+### Changes to `GET /dashboard`
+- Every role except Worker: `my_areas` (areas of the user's projects with `current_stage` = furthest started
+  stage, `verified_percent`, `reported_percent`) and `recent_uploads` (latest 5 photos, workflow items).
+- Project cards: `finance` = `{"budget", "spent", "pending", "percent_used", "status", "alerts", "spend_vs_progress":
+  {"status", "explanation"}}` for projects the user manages (Admin / PM), otherwise `null`.
+- `expense_approvals` (Admin / PM): `{"total", "amount", "currency": "INR"}` – pending expenses they may review.
+- `users` (Admin only): `{"total", "by_role": {"worker": {"active": 3, "inactive": 1}, ...}}`.
+- Worker: `my_payments` = `{"count", "approved_total", "pending_total", "currency"}`.
+
+### `GET /projects/<id>/analytics` (Site Engineer, PM, Admin of the project; Worker 403; non-member 404)
+```json
+{"project": {"id": 1, "name": "..."},
+ "progress_history": {"series": [{"date": "2026-12-14", "reported_percent": 25.6, "verified_percent": 11.2,
+                                  "ai_percent": 41.3 | null, "ai_areas": 2, "area_count": 4}],
+                      "history_complete": true, "note": null, "source": "...", "empty_reason": null},
+ "stage_completion": [{"stage": "excavation", "label": "Excavation", "not_started": 0, "in_progress": 0,
+                       "completed": 1, "verified": 3, "areas": 4}],
+ "authenticity": {"photos": 4, "checked": 4, "not_checked": 0,
+                  "verdicts": [{"verdict": "suspicious", "count": 4}, ...],
+                  "review": {"pending": 4, "approved": 0, "rejected": 0, "not_required": 0, "superseded": 0},
+                  "rejected_photos": 0},
+ "finance": {"budget_vs_actual": {"categories": [...], "stages": [...]},
+             "expense_by_category": [{"key": "material", "label": "Material", "spent": "157300.00"}],
+             "expense_by_month": [{"month": "2026-11", "spent": "331000.00"}],
+             "totals": {...}, "spend_vs_progress": {...}, "currency": "INR", "note": "Spent = approved expenses only."} | null,
+ "finance_reason": null | "Finance charts are for the Admin and the project's PM."}
+```
+**Progress history** replays the audit log (`stage.status_changed`) from each area's creation (all stages start
+`not_started`) with today's stage weights, plus AI results by their creation time; one point per site day
+(end-of-day state). If the replay does not reach today's real values (changes made before the audit log existed, or
+weights changed later) `history_complete` is `false`, `note` explains it and the last point shows the real values.
+Nothing is interpolated or back-filled.
+
+### `GET /projects/<id>/reports/<kind>.pdf`
+| kind | Who | Contents |
+|---|---|---|
+| `progress` | Site Engineer, PM, Admin | progress summary (verified / reported / AI with confidence and "Requires manual verification"), area table, stage tables with planned/actual dates and delays, per area the latest analysed before/after photos + change heatmap + AI stage and confidence + authenticity verdict of each photo, method and limits |
+| `verification` | Site Engineer, PM, Admin | stage verifications, authenticity checks and reviews, site photo reviews, full audit trail (newest 1500); Engineers' copy leaves out finance entries |
+| `finance` | PM, Admin | totals, budget split, spend-vs-progress check with its rule, budget vs actual by category and stage, alerts, transactions (latest 2000) |
+
+Worker → 403, non-member → 404, unknown kind → 404. A4, header and page numbers, "Generated <date> by <user>".
+Amounts are printed as `Rs 12,34,567.50` (the built-in PDF fonts have no ₹ sign).
+
+### `GET /finance/transactions/export?format=csv|xlsx&<same filters as GET /finance/transactions>`
+Same visibility as the list (Admin all, PM their projects, Site Engineer own entries, Worker 403). Columns: ID, Date,
+Project, Area, Stage, Category, Description, Vendor, Labour worker, Days, Rate, Amount, Payment mode, Reference,
+Status, Entered by, Approved/rejected by, Reviewed at, Review note, Receipt. CSV is UTF-8 with BOM (opens correctly in
+Excel); XLSX keeps exact decimal amounts with a ₹ number format, a frozen header row and filters.
+`422 EXPORT_TOO_LARGE` above 20 000 rows; `422 VALIDATION_ERROR` for another format.

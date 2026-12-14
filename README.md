@@ -16,9 +16,10 @@ stage status is updated. All AI runs locally on the CPU with free, pretrained mo
 | 4 | AI progress detection (alignment, segmentation, change detection, stage classification, confidence) | ✅ |
 | 5 | Image authenticity (metadata, ELA, noise, copy-move, reuse, AI-image detector) | ✅ |
 | 6 | Progress monitoring (review workflow, verified vs AI progress, timeline, viewer, delays, notifications) | ✅ |
-| – | Home dashboard per role | ✅ (demo phase) |
+| – | Home dashboard per role | ✅ (demo phase, extended in Module 8) |
 | 7 | Finance (budgets, expenses with receipts, approvals, vendors, labour payments, budget vs actual, spend vs progress) | ✅ |
-| 8 | Reports | Phase 2 (menu item opens a "not built yet" page) |
+| 8 | Dashboards, analytics (charts), PDF reports, CSV/Excel export, UI pass, demo seed | ✅ |
+| – | React Native app | Plan only: [mobile/PLAN.md](mobile/PLAN.md) |
 
 Docs: [demo script + viva questions](docs/DEMO.md) · [AI pipeline](docs/AI_PIPELINE.md) ·
 [workflow](docs/WORKFLOW.md) · [finance](docs/FINANCE.md) · [API](docs/API.md) · [architecture](docs/ARCHITECTURE.md) · [full setup](docs/SETUP.md)
@@ -88,9 +89,11 @@ flask seed-demo
 flask ai-worker --once
 cd ..
 ```
-`seed-demo` creates the demo project **"VastuNetra Demo House"** with 2 site areas, 3 demo users and 2 before/after
-photo pairs from `demo_photos/`. `ai-worker --once` runs the real AI on them (about 1 minute; the first run loads the
-models). The seed never writes AI results itself.
+`seed-demo` creates the demo project **"Sai Residency - Demo G+1 House"** (Pune, ₹45 lakh budget) with 3 demo users,
+4 site areas (2 with before/after photo pairs from `demo_photos/`), stage statuses and planned dates, a budget split,
+4 demo vendors and 12 expenses entered by the Engineer and reviewed by the PM through the normal rules (9 approved,
+2 pending, 1 rejected; the RCC stage ends slightly over budget). `ai-worker --once` runs the real AI on the photos
+(1–5 minutes; the first run loads the models). The seed never writes AI or authenticity results itself.
 
 ### 4. Start the app (3 terminals)
 ```powershell
@@ -122,10 +125,32 @@ The audit log is append-only, so demo data is not deleted. To start again, use a
 
 ### Tests
 ```powershell
-cd backend;  python -m pytest      # 233 tests
-cd frontend; npm test              # 76 tests
+cd backend;  python -m pytest      # 248 tests
+cd frontend; npm test              # 90 tests
 cd ai;       python -m pytest      # 47 tests (3 use the real models)
 ```
+
+### AI models (local, free, downloaded once to `ai/models_cache/`)
+| Purpose | Model | Licence |
+|---|---|---|
+| Scene segmentation (wall / floor / sky …) | `facebook/mask2former-swin-tiny-ade-semantic` | MIT |
+| Construction stage (zero-shot) | `openai/clip-vit-base-patch32` (default) or `google/siglip-base-patch16-224` | MIT / Apache-2.0 |
+| AI-generated image detector | `buildborderless/CommunityForensics-DeepfakeDet-ViT` (pinned revision) | MIT |
+
+`python ai/scripts/download_models.py --all` downloads them (~1 GB). Everything else (alignment, change detection,
+ELA, noise, copy-move, photo reuse) is classic computer vision with OpenCV / scikit-image. Details and limits:
+[docs/AI_PIPELINE.md](docs/AI_PIPELINE.md).
+
+### Troubleshooting
+| Problem | Fix |
+|---|---|
+| Login fails on a new computer | Logins live in that computer's database: run `setup.ps1` (or steps 2–3). Edit `.env`, not `.env.example`. |
+| "Cannot reach the server" in the website | The backend is not running: start terminal 1 (`flask run`). |
+| Photos stay in "AI analysis" | Start the AI worker (terminal 2) or run `flask ai-worker --once`. Without the AI install they wait. |
+| `flask db upgrade` fails with PostgreSQL | Check `DATABASE_URL` and that the `vastunetra` database exists; or use the SQLite line for a demo. |
+| PowerShell blocks `Activate.ps1` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| A tab shows the wrong user | All tabs share one login; the last login wins in every tab (by design). |
+| PDF download says "Forbidden" | Finance PDF is for Admin / PM; Workers have no reports. |
 
 ---
 
@@ -137,8 +162,11 @@ cd ai;       python -m pytest      # 47 tests (3 use the real models)
   been measured yet (`ai/scripts/evaluate.py` does that once labelled photos exist). See
   [AI pipeline limitations](docs/AI_PIPELINE.md).
 - Finance figures come only from expenses people enter; "spent" counts approved expenses only, and the
-  spend-vs-progress check uses verified progress (never the AI estimate). No demo finance data is created.
-- Reports (Module 8) is **not built**: its page only lists the planned features and says it is not built yet.
+  spend-vs-progress check uses verified progress (never the AI estimate). The demo seed's expenses are entered
+  through the same rules and use fictitious vendors marked "(demo)".
+- Charts and PDF reports read the same rows as the screens at the moment you open them. "Progress over time" is
+  rebuilt from the audit log; on a freshly seeded demo it has one point (today), because nothing is back-dated.
+- PDF amounts are printed as "Rs 12,34,567.50" (the built-in PDF fonts have no ₹ sign).
 
 ## Demo photo credits
 The 5 photos in `demo_photos/` show one house being built (Trat, Thailand, 2011). They are unmodified copies from

@@ -1,9 +1,11 @@
-"""Demo data for the faculty demo: users, one project, two areas, two before/after photo pairs.
+"""Demo data for the faculty demo: users, one realistic project, four areas, two before/after photo pairs,
+a budget split, vendors and expenses.
 
-Everything goes through the normal services, so validation, EXIF, pairing, audit log and notifications are
-real. The seed never writes an AI or authenticity result: those come only from `flask ai-worker`.
-The only "decisions" it makes are stage statuses and planned dates, set by the demo Project Manager / Site
-Engineer and audited with via="demo_setup".
+Everything goes through the normal services, so validation, EXIF, pairing, approval rules, audit log and
+notifications are real. The seed never writes an AI or authenticity result: those come only from
+`flask ai-worker`. The "decisions" it makes are stage statuses, planned dates, the budget split and expense
+approvals, made by the demo Project Manager / Site Engineer (stage changes audited with via="demo_setup").
+Vendor names are fictitious and marked "(demo)". The photos are public sample photos (see demo_photos/CREDITS.md).
 """
 from datetime import date, timedelta
 from pathlib import Path
@@ -12,13 +14,14 @@ from werkzeug.datastructures import FileStorage
 
 from ..errors import APIError
 from ..extensions import db
-from ..models import Project, ProjectMember, User
+from ..models import FinanceTransaction, Project, ProjectMember, User
 from ..models.user import ROLE_PROJECT_MANAGER, ROLE_SITE_ENGINEER, ROLE_WORKER
 from ..utils.time import site_today
-from . import image_service, project_service
+from . import finance_service, image_service, project_service
 from .auth_service import create_user, normalize_email
 
-PROJECT_NAME = "VastuNetra Demo House"
+PROJECT_NAME = "Sai Residency - Demo G+1 House"
+PROJECT_LOCATION = "Pune, Maharashtra (demo project; photos are public samples from Thailand, 2011)"
 DEMO_USERS = (
     ("Priya Sharma (demo PM)", "pm@demo.vastunetra.test", ROLE_PROJECT_MANAGER),
     ("Esha Patil (demo Site Engineer)", "engineer@demo.vastunetra.test", ROLE_SITE_ENGINEER),
@@ -30,6 +33,12 @@ PAIRS = (
     ("Kitchen walls", "4-wall.jpg", "brickwork", "5-kitchen.jpg", "brickwork"),
 )
 LIVE_PHOTO = "3-floor_slab_pour_roughened.jpg"   # left for the live upload in docs/DEMO.md
+# Areas without photos: stage status only (who, stage, status).
+EXTRA_AREAS = {
+    "Staircase": ("staircase", (("pm", "excavation", "verified"), ("pm", "foundation", "verified"),
+                                ("engineer", "rcc_structure", "in_progress"))),
+    "Compound wall": ("exterior", (("engineer", "excavation", "completed"), ("engineer", "foundation", "in_progress"))),
+}
 # Stage statuses per area as the site team would have reported them (who, stage, status).
 STATUSES = {
     "Ground floor slab": (("pm", "excavation", "verified"), ("pm", "foundation", "verified"),
@@ -44,6 +53,40 @@ PLANS = {
     "Ground floor slab": {"rcc_structure": (-30, -3), "brickwork": (5, 25)},
     "Kitchen walls": {"brickwork": (-10, 10), "plastering": (-2, 20)},
 }
+BUDGET = "4500000.00"   # Rs 45 lakh
+BUDGET_LINES = (   # total Rs 42.3 lakh of 45 (the rest unallocated); RCC stage budget Rs 2.9 lakh
+    ("material", None, "1300000"), ("material", "foundation", "400000"), ("material", "rcc_structure", "80000"),
+    ("labour", None, "1000000"),
+    ("equipment", None, "220000"), ("equipment", "excavation", "50000"), ("equipment", "rcc_structure", "30000"),
+    ("subcontractor", None, "620000"), ("subcontractor", "rcc_structure", "180000"),
+    ("overheads", None, "250000"), ("other", None, "100000"),
+)
+VENDORS = (
+    ("Shree Ganesh Cement & Steel (demo)", "+91 98220 10001", "27AAAAA0000A1Z5", "Hadapsar, Pune"),
+    ("Mauli Sand & Aggregates (demo)", "+91 98220 10002", None, "Wagholi, Pune"),
+    ("Deccan Equipment Hire (demo)", "+91 98220 10003", None, "Bhosari, Pune"),
+    ("Pune Ready-Mix Concrete (demo)", "+91 98220 10004", "27BBBBB1111B1Z5", "Chakan, Pune"),
+)
+# (days ago, category, stage, description, vendor index or None, amount or (worker, days, rate), mode, ref, outcome)
+# outcome: "approve", "pending" or a rejection reason. The RCC stage ends slightly over budget (105%).
+EXPENSES = (
+    (55, "equipment", "excavation", "JCB excavator hire, 4 days", 2, "38000", "upi", "UPI-40211", "approve"),
+    (48, "material", "foundation", "Cement OPC 53 grade, 120 bags", 0, "46800", "bank_transfer", "INV-1182", "approve"),
+    (47, "material", "foundation", "River sand and 20 mm aggregate", 1, "32500", "cash", "CH-778", "approve"),
+    (40, "labour", "foundation", "Foundation work - helper", None, ("worker", "24", "750"), "cash", None, "approve"),
+    (39, "labour", "foundation", "Mason (no app account) - foundation", None, ("Sunil Jadhav", "20", "950"), "cash",
+     None, "approve"),
+    (30, "material", "rcc_structure", "TMT steel Fe500, 1.2 tonnes", 0, "78000", "bank_transfer", "INV-1240",
+     "approve"),
+    (28, "equipment", "rcc_structure", "Shuttering plates hire, 1 month", 2, "42000", "upi", "UPI-40877", "approve"),
+    (21, "subcontractor", "rcc_structure", "Ready-mix concrete M20, 32 cubic metres", 3, "185000", "cheque",
+     "CHQ-004512", "approve"),
+    (14, "overheads", None, "Site office electricity bill", None, "6200", "upi", "MSEB-0923", "approve"),
+    (9, "other", None, "Water tanker, 4 trips", None, "3600", "cash", None,
+     "Same tanker bill was already entered last week."),
+    (4, "material", "brickwork", "Red bricks, 8000 nos", None, "64000", "upi", "UPI-41930", "pending"),
+    (2, "labour", "brickwork", "Brickwork helper", None, ("worker", "6", "750"), "cash", None, "pending"),
+)
 
 
 def _photo(folder: Path, name: str) -> FileStorage:
@@ -70,10 +113,10 @@ def seed_demo(photos_dir: str | Path, password: str, today: date | None = None) 
         users[key] = user
 
     project = project_service.create_project(users["pm"], {
-        "name": PROJECT_NAME, "client_name": "Demo client",
-        "location": "Trat, Thailand (public sample photos, 2011)",
-        "start_date": today - timedelta(days=60), "end_date": today + timedelta(days=120),
-        "budget": "4500000.00", "status": "active",
+        "name": PROJECT_NAME, "client_name": "Kulkarni family (demo)",
+        "location": PROJECT_LOCATION,
+        "start_date": today - timedelta(days=60), "end_date": today + timedelta(days=240),
+        "budget": BUDGET, "status": "active",
     })
     for key, role in (("engineer", ROLE_SITE_ENGINEER), ("worker", ROLE_WORKER)):
         db.session.add(ProjectMember(project_id=project.id, user_id=users[key].id, project_role=role,
@@ -96,5 +139,51 @@ def seed_demo(photos_dir: str | Path, password: str, today: date | None = None) 
         uploads.append({"area": area_name, "comparison_id": result["comparison"]["id"],
                         "warnings": result["warnings"]})
 
+    for area_name, (area_type, statuses) in EXTRA_AREAS.items():
+        area = project_service.create_area(project, {"name": area_name, "area_type": area_type})
+        for who, stage, status in statuses:
+            perms = project_service.permissions(users[who], project)
+            project_service.apply_stage_status(users[who], area, perms, stage, status, via="demo_setup")
+        db.session.commit()
+
+    finance = _seed_finance(project, users, today)
     return {"project_id": project.id, "users": [email for _, email, _ in DEMO_USERS], "uploads": uploads,
-            "live_photo": str(folder / LIVE_PHOTO)}
+            "live_photo": str(folder / LIVE_PHOTO), "finance": finance}
+
+
+def _seed_finance(project, users, today: date) -> dict:
+    """Budget split, vendors and expenses entered by the Engineer and reviewed by the PM (normal rules)."""
+    pm, engineer = users["pm"], users["engineer"]
+    finance_service.set_budget(pm, project, [{"category": c, "stage": s, "amount": a} for c, s, a in BUDGET_LINES])
+    vendors = []
+    for name, phone, gstin, address in VENDORS:
+        existing = finance_service.Vendor.query.filter_by(name=name).first()
+        vendors.append(existing or finance_service.create_vendor(
+            pm, {"name": name, "phone": phone, "gstin": gstin, "address": address}))
+    pm_perms = finance_service.finance_permissions(pm, project)
+    counts = {"approved": 0, "pending": 0, "rejected": 0}
+    for days_ago, category, stage, description, vendor, amount, mode, ref, outcome in EXPENSES:
+        form = {"txn_date": (today - timedelta(days=days_ago)).isoformat(), "category": category,
+                "description": description, "payment_mode": mode, "stage": stage, "reference_no": ref,
+                "vendor_id": vendors[vendor].id if vendor is not None else None}
+        if isinstance(amount, tuple):
+            worker, days, rate = amount
+            if worker == "worker":
+                form["labour_worker_id"] = users["worker"].id
+            else:
+                form["labour_worker_name"] = worker
+            form.update(labour_days=days, labour_rate=rate)
+        else:
+            form["amount"] = amount
+        form = {k: v for k, v in form.items() if v is not None}
+        txn = finance_service.create_transaction(engineer, project.id, form, None)
+        txn = db.session.get(FinanceTransaction, txn.id)
+        if outcome == "approve":
+            finance_service.approve(pm, txn, pm_perms, "Checked against the bill (demo).")
+            counts["approved"] += 1
+        elif outcome == "pending":
+            counts["pending"] += 1
+        else:
+            finance_service.reject(pm, txn, pm_perms, outcome)
+            counts["rejected"] += 1
+    return counts

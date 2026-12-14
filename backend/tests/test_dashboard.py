@@ -105,7 +105,7 @@ def photos(tmp_path):
 def test_seed_creates_demo_without_ai_results(app, photos):
     summary = demo_seed.seed_demo(photos, "Demo-pass-123")
     project = db.session.get(Project, summary["project_id"])
-    assert project.name == demo_seed.PROJECT_NAME and len(project.areas) == 2
+    assert project.name == demo_seed.PROJECT_NAME and len(project.areas) == 4
     assert {u.email for u in User.query.filter(User.email.like("%@demo.vastunetra.test"))} == set(summary["users"])
     assert SiteImage.query.count() == 4 and Comparison.query.count() == 2
     assert AnalysisResult.query.count() == 0 and AuthenticityReport.query.count() == 0   # AI only via the worker
@@ -115,6 +115,15 @@ def test_seed_creates_demo_without_ai_results(app, photos):
     from app.services import project_service
     delays = [project_service.stage_delay(s)["state"] for a in project.areas for s in a.stages]
     assert sorted(d for d in delays if d not in ("no_plan", "on_track")) == ["late_start", "overdue"]
+    # finance goes through the normal rules: entered by the Engineer, reviewed by the PM
+    from app.models import FinanceTransaction, Vendor
+    assert summary["finance"] == {"approved": 9, "pending": 2, "rejected": 1}
+    assert {t.enterer.email for t in FinanceTransaction.query} == {"engineer@demo.vastunetra.test"}
+    assert {t.approver.email for t in FinanceTransaction.query if t.approver} == {"pm@demo.vastunetra.test"}
+    assert all(v.name.endswith("(demo)") for v in Vendor.query)
+    from app.services import finance_service
+    s = finance_service.summary(project)
+    assert s["totals"]["spent"] == "465500.00" and [a["key"] for a in s["alerts"]] == ["rcc_structure"]
 
 
 def test_seed_runs_only_once_and_needs_photos(app, photos, tmp_path):

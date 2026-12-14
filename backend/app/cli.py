@@ -133,6 +133,9 @@ def register_cli(app):
             click.echo(f"  {u['area']}: comparison {u['comparison_id']} queued")
             for w in u["warnings"]:
                 click.echo(f"    warning: {w}")
+        f = summary["finance"]
+        click.echo(f"  Finance: budget split, 4 demo vendors, {f['approved']} approved / {f['pending']} pending / "
+                   f"{f['rejected']} rejected expenses")
         click.echo("Next: run `flask ai-worker --once` to analyse the photos (about 1 minute).")
         click.echo(f"Photo for the live upload step: {summary['live_photo']}")
 

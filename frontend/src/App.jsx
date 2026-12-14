@@ -16,7 +16,7 @@ import AreaTimelinePage from "./pages/images/AreaTimelinePage";
 import MySubmissionsPage from "./pages/images/MySubmissionsPage";
 import { ROLES } from "./utils/roles";
 import DashboardPage from "./pages/DashboardPage";
-import ComingSoonPage from "./pages/ComingSoonPage";
+import ReportsPage from "./pages/reports/ReportsPage";
 import FinancePage from "./pages/finance/FinancePage";
 import MyPaymentsPage from "./pages/finance/MyPaymentsPage";
 
@@ -43,7 +43,7 @@ export default function App() {
           <Route path="review" element={<ReviewQueuePage />} />
           <Route path="finance" element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]}><FinancePage /></ProtectedRoute>} />
           <Route path="my-payments" element={<MyPaymentsPage />} />
-          <Route path="reports" element={<ComingSoonPage which="reports" />} />
+          <Route path="reports" element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]}><ReportsPage /></ProtectedRoute>} />
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
           <Route path="admin/users" element={<UserManagementPage />} />

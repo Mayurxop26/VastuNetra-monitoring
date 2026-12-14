@@ -26,7 +26,7 @@ export const NAV_ITEMS = [
   { to: "/admin/users", label: "User Management", roles: [ROLES.ADMIN] },
   { to: "/admin/users/new", label: "Add User", roles: [ROLES.ADMIN] },
   { to: "/finance", label: "Finance", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER] },
-  { to: "/reports", label: "Reports", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
+  { to: "/reports", label: "Reports", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER] },
 ];
 
 export function navItemsFor(role) {

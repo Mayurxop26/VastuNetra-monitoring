@@ -1,92 +1,119 @@
-# VastuNetra – demo script and viva preparation
+# VastuNetra – faculty demo script and viva preparation
 
-Demo length: about 10–12 minutes. Setup steps are in the [README](../README.md).
-The figures below are what the real AI produced on the demo photos on the dev laptop (CPU); a fresh run gives the
-same numbers.
+Demo length: about **15 minutes** (+ questions). Setup steps are in the [README](../README.md).
+All figures below are what the real system produced on a freshly seeded database on the dev laptop (CPU); a fresh
+run gives the same numbers.
 
-## Before the demo (10 minutes earlier)
-1. Fresh demo data (README → "Run it", step 3): `flask db upgrade`, `flask seed-admin`, `flask seed-demo`,
-   `flask ai-worker --once`.
-2. Start the 3 terminals: backend, **AI worker**, frontend. Open http://localhost:5173.
-3. Use two browser windows (or a normal and a private window) so you can be logged in as two people at once.
+## Before the demo (15 minutes earlier)
+1. **Fresh demo data** (README → "Run it", step 3, on a new database):
+   `flask db upgrade`, `flask seed-admin`, `flask seed-demo`, `flask ai-worker --once`.
+   The first AI run loads the models (up to 3 minutes on a cold laptop), then 6 jobs finish in about a minute.
+2. Start the 3 terminals: backend, **AI worker**, frontend (or `start.ps1`). Open http://localhost:5173.
+3. Use two browser windows (a normal and a private window) so you can be logged in as two people at once. All
+   tabs of one window share one login.
 4. Have `demo_photos\3-floor_slab_pour_roughened.jpg` ready for the live upload.
-5. Backup: if the laptop is slow, the seeded results are already analysed, so steps 1–6 work without waiting for the AI.
+5. Download the three PDFs once beforehand (Reports page) as a backup in case the projector laptop is slow.
+6. Keep `docs/ARCHITECTURE.md` open in VS Code (Mermaid preview) for the architecture question.
 
 ## What is in the demo data
-- Project **VastuNetra Demo House**, 2 site areas, each with the 8 stages and their weights (5/10/20/15/15/12/13/10).
-- **Ground floor slab**: photo 1 (foundation done) → photo 2 (steel mesh laid for the slab), same spot, 2 days apart.
-- **Kitchen walls**: photo 4 (block walls going up) → photo 5 (kitchen walls built), 5 days apart.
-- Stage statuses as the site team reported them; excavation and foundation verified by the PM.
-- Planned dates: the slab's RCC stage is **overdue** and the kitchen plastering has a **late start**.
-- Photos: one real house in Thailand, 2011, CC BY-SA 3.0 ([credits](../demo_photos/CREDITS.md)).
+- Project **Sai Residency - Demo G+1 House** (Pune, client "Kulkarni family (demo)"), budget **₹45,00,000**.
+- Users: Priya Sharma (PM), Esha Patil (Site Engineer), Raju Kale (Worker), plus the Admin from `.env`.
+- 4 site areas, each with the 8 stages and weights 5/10/20/15/15/12/13/10:
+  - **Ground floor slab**: photo 1 (foundation done) → photo 2 (steel mesh laid), same spot, 2 days apart.
+  - **Kitchen walls**: photo 4 (block walls going up) → photo 5 (walls built), 5 days apart.
+  - **Staircase**, **Compound wall**: stage statuses only, no photos (so their AI estimate is honestly "–").
+- Planned dates: the slab's RCC stage is **overdue**, the kitchen plastering has a **late start**.
+- Finance: budget split by category and stage (₹42.3 L of ₹45 L allocated), 4 vendors marked "(demo)",
+  12 expenses entered by the engineer and reviewed by the PM: **9 approved (₹4,65,500), 2 pending (₹68,500),
+  1 rejected** (duplicate tanker bill). RCC/Structure is **105 % of its budget** → one over-budget alert.
+- Nothing is back-dated: the "progress over time" chart starts today and grows as you approve things in the demo.
+- Photos: one real house in Thailand, 2011, CC BY-SA 3.0 ([credits](../demo_photos/CREDITS.md)). The seed writes
+  **no AI result**; every AI figure comes from running the models.
 
 ---
 
 ## Demo script
 
-### 1. Login and the dashboard (PM) – 1 min
-Log in as **pm@demo.vastunetra.test**.
-- Dashboard: 1 project, **4 photos waiting for review**, **4 authenticity flags**, **2 delayed stages**.
-- Progress card: **Verified 15 %** vs **AI-estimated 56.8 %**, side by side and never mixed.
-  *Say:* "Verified is what a PM signed off. The AI estimate comes from the photos and always shows its confidence.
-  The lowest confidence here is 55 %, so the card says **Requires manual verification**."
-- Menu: **Finance** (Module 7) – budget summary, expenses with receipts, approval queue, budget split, vendors; the
-  Site Engineer sees *My expenses* + *Add expense*, the Worker a *My payments* button. No demo finance data: enter one
-  expense live (Engineer), approve it (PM) and show the budget summary and the spend-vs-progress check (see `docs/FINANCE.md`).
-- **Reports** opens a page that lists the planned features and says it is not built yet, with no fake numbers.
+### 0. The problem and the architecture – 1 min
+*Say:* "Construction progress is reported by people, and photos from site can be old, re-used or edited. VastuNetra
+compares photos of the same area over time, recognises the stage with a confidence score, checks whether the photo
+is genuine, and only lets a person change the official progress. Finance is tied to verified progress."
+Show the diagram in `docs/ARCHITECTURE.md`: React → Flask API → PostgreSQL; a separate AI worker with local,
+free, pretrained models.
 
-### 2. The AI comparison (the main part) – 3 min
-Projects → VastuNetra Demo House → **Ground floor slab** → *Photos* → **Compare (slider / overlays)**.
-- **Slider**: drag between previous (foundation) and current (steel mesh).
-- **Change heatmap**: where the pixels changed, numbered regions.
-- **Segmentation**: Mask2Former labels every pixel; the floor, the buildings behind and the two workers are each
-  picked out.
-- AI result: stage **Flooring, confidence 78 %**. *Say:* "The worker labelled this photo RCC/Structure. The AI
-  says flooring, because a slab with mesh looks like a floor. That is why a person reviews it, and why the AI only
-  suggests."
-- The viewer says **"could not be aligned automatically (only 14 consistent matches, need 15)"**: the
-  photographer stood in a different place. *Say:* "It doesn't pretend. Alignment failure lowers the confidence and
-  is shown to the user."
-- Show details: the confidence components, the progress table and the formula.
-- **Kitchen walls**: **Brickwork, confidence 55 %**, below the 0.60 threshold, so it says **Requires manual
-  verification**.
+### 1. Admin view – 1 min
+Log in as the **Admin**.
+- Dashboard: users by role, all projects, flagged photos, the **Spend vs budget by project** chart.
+- *User Management*: roles, activate/deactivate, edit details. *Say:* "Public registration only creates Workers;
+  the Admin gives roles. An admin cannot demote or deactivate themselves."
 
-### 3. Authenticity check – 2 min
-Click a photo → the photo panel → *Authenticity*: **Suspicious, score 51 %**.
-- Open "Show all checks": **Capture vs upload time** fired: the photo was taken in 2011 and uploaded now.
-  *Say:* "The check is right: these really are old photos. On a real site this catches someone re-using an old
-  photo as today's progress."
-- Other checks (ELA, noise, copy-move, reuse, AI-generated detector) ran and found nothing.
-- Menu → **Authenticity Queue** → photo 2 → **Approve** with the note
-  *"Public sample photo from 2011; the age is known."* (a note is required to reject, optional to approve).
+### 2. PM dashboard – 1.5 min
+Log in (second window) as **pm@demo.vastunetra.test**.
+- Tiles: 1 project, **4 photos waiting for review**, **4 authenticity flags**, **2 delayed stages**,
+  **2 expenses to approve (₹68,500.00)**.
+- Project card: **Verified 11.2 %**, **AI-estimated 56.8 %** with "Requires manual verification" (lowest confidence
+  55 %, only 2 of 4 areas have an AI estimate), and the finance line **₹4,65,500 of ₹45,00,000 (10.3 %)**,
+  "Spend in line", 1 budget alert.
+  *Say:* "Verified is what the PM signed off, Reported is the site team's status, AI is what the photos show. We
+  never mix them, and an area without photos is left out of the AI average, never counted as 0."
 
-### 4. Site review by the engineer – 2 min
-Second window: log in as **engineer@demo.vastunetra.test**.
-- **To Review** → photo 2 (RCC/Structure) → *Workflow*: Uploaded ✓ · AI analysis ✓ · Authenticity ✓ · Site review.
-- AI suggestion: **Flooring → In progress**, confidence 78 %. Change it to **RCC/Structure → In progress**, because
-  the engineer knows it is the slab. *Say:* "The AI suggests and a person decides. Both are written to the audit log."
-- **Approve and update stage**.
+### 3. The AI comparison (the main part) – 3 min
+Projects → Sai Residency → **Ground floor slab** → *Photos* → **Compare (slider / overlays)**.
+- **Slider** between previous (foundation) and current (steel mesh); **change heatmap** with numbered regions;
+  **segmentation** (Mask2Former picks out floor, buildings, people).
+- AI result: **Flooring, confidence 78 %**. *Say:* "The worker labelled it RCC/Structure; a slab with mesh looks like
+  a floor to the AI. That is why a person decides."
+- Alignment message "could not be aligned automatically (only 14 consistent matches, need 15)". *Say:* "It doesn't
+  pretend; the confidence drops and the screen says so."
+- *Show details*: the 6 confidence components, the progress table and formula.
+- **Kitchen walls**: **Brickwork, 55 %** → below 0.60 → **Requires manual verification**.
 
-### 5. Live upload by the worker – 2 min
-Log in as **worker@demo.vastunetra.test** (or use the engineer window after logging out).
-- The Worker sees a very simple screen: big buttons, only their own photos.
-- **Upload photo** → Demo House → Ground floor slab → stage **RCC/Structure** →
-  `3-floor_slab_pour_roughened.jpg` → Upload.
-- The upload is paired automatically with photo 2 (the latest approved photo of that area).
-- Within about 10–20 s the AI worker finishes: **Flooring, confidence 80 %**. Open the comparison: steel mesh →
-  poured concrete, same spot.
+### 4. Authenticity check – 1.5 min
+Photo panel → *Authenticity*: **Suspicious, score 51 %**. "Show all checks": **capture vs upload time** fired (taken
+2011, uploaded today). *Say:* "Correct: these really are old photos. On site this catches an old photo re-used as
+today's progress." Authenticity Queue → photo 2 → **Approve** with the note *"Public sample photo from 2011."*
 
-### 6. Monitoring – 1.5 min
-Back as PM:
-- Project → **Progress** tab: Verified / Reported / AI-estimated for each area, with the formulas.
-- **Schedule** tab: planned vs actual dates; **RCC/Structure overdue**, **Plastering not started, 2 days after the
-  planned start**.
-- Area **Timeline**: the photos in date order with stage, confidence and verdict, plus the stage changes.
-- **Audit** tab: every step with who and when (upload, AI analysis, authenticity, approvals, stage changes).
+### 5. Site review by the engineer – 1.5 min
+Log in as **engineer@demo.vastunetra.test**.
+- Engineer dashboard: review queue, **My areas** (current stage per area), recent uploads.
+- **To Review** → photo 2 → workflow Uploaded ✓ · AI ✓ · Authenticity ✓ · Site review. AI suggests **Flooring →
+  In progress**; change it to **RCC/Structure → In progress**, **Approve and update stage**.
+  *Say:* "The AI suggests, a person decides; both go into the append-only audit log."
+
+### 6. Live upload by the worker – 1.5 min
+Log in as **worker@demo.vastunetra.test**: three big buttons only (Upload photo, My photos, My payments).
+- **Upload photo** → Sai Residency → Ground floor slab → RCC/Structure → `3-floor_slab_pour_roughened.jpg`.
+- It is paired automatically with photo 2; about 10–20 s later the AI shows **Flooring, ~80 %** (steel mesh →
+  poured concrete).
+- **My payments**: Raju's labour payments (approved and pending) – workers see only their own money.
+
+### 7. Finance – 2 min
+As the engineer: *Finance → Add expense* (e.g. "Binding wire, 25 kg", Material, RCC/Structure, ₹2,000, receipt
+photo optional). As the PM: *Approvals* → approve it (a PM cannot approve their own entry; a reject needs a note).
+- *Budget summary*: budget vs actual by category and stage, **RCC/Structure over budget (105 %)**, pending amounts.
+- **Spend vs progress**: "10.3 % spent and 11.2 % verified – in line". *Say:* "If spending runs 20 points ahead of
+  verified progress the system warns the PM. It uses verified progress only, never the AI estimate."
+- *Transactions* → **Export Excel**: exact amounts with ₹ formatting, filters kept.
+
+### 8. Reports and charts – 2 min
+As the PM: menu **Reports**.
+- Charts: **progress over time** (today's point now includes the stage the engineer just changed), **stage
+  completion** across areas, **budget vs actual**, **spending by category / month**, **authenticity results**.
+- Download the **Project progress PDF**: summary with confidence and "Requires manual verification", stage tables
+  with delays, and per area the before/after photos, heatmap, AI stage + confidence and authenticity verdicts.
+- **Verification audit PDF**: who verified what and when, every authenticity decision, the full audit trail.
+- **Finance PDF**: budget vs actual, alerts, all transactions.
+  *Say:* "Every number in a report is read from the database when you click; nothing is typed in by hand."
+
+### 9. Monitoring – 1 min
+Project → **Progress** tab (formulas), **Schedule** tab (RCC overdue, plastering late start), area **Timeline**,
+**Audit** tab (every step with who and when). Narrow the browser window: the layout switches to the phone view.
 
 ### Closing line
-"Seven of the eight modules are complete and tested: over 350 automated tests. Reports comes in Phase 2.
-Every AI number has a confidence score, and nothing low-confidence is shown without 'Requires manual verification'."
+"All eight modules are complete and tested – 385 automated tests across backend, frontend and AI. Every AI
+number carries a confidence score, nothing low-confidence is shown without 'Requires manual verification', and only
+people change the official progress. Next would be the mobile app (planned in `mobile/PLAN.md`) and measuring
+accuracy on labelled Indian site photos."
 
 ---
 
@@ -94,10 +121,12 @@ Every AI number has a confidence score, and nothing low-confidence is shown with
 | Problem | Fix |
 |---|---|
 | Analysis stays "queued" | The AI worker terminal is not running: `cd backend; flask ai-worker`. |
-| First analysis is slow | The models load once (10–20 s); later pairs take about 5 s on the CPU. |
+| First analysis is slow | The models load once (up to 3 min cold); later pairs take about 5 s on the CPU. |
 | "The demo project already exists" | Use a fresh database (README → "Start again"). |
 | Upload says duplicate | That exact photo was already uploaded (SHA-256 check): use a fresh database or another photo. |
 | Login fails for demo users | `DEMO_PASSWORD` in `.env` must be the one that was set when `seed-demo` ran. |
+| A window suddenly shows another user | Both windows share one login unless one is a private window. |
+| PDF download fails | Check the backend terminal; the Reports page shows the server's message. Use the backup PDFs. |
 
 ---
 
@@ -245,7 +274,8 @@ leaves no fake result: the comparison is marked failed and can be re-run.
 - No random or placeholder numbers.
 - If a model can't load, the result is an error, not a guess.
 - If there's no analysed photo, the UI shows "–" with a reason, not 0.
-- The demo seed creates photos and stage statuses only; every AI result comes from actually running the models.
+- The demo seed creates photos, stage statuses and finance entries only; every AI result comes from actually running the models.
+- Charts with no data show an empty message with the reason; the progress history is never back-filled.
 
 **Q22. How is the work audited?**
 `audit_log` is append-only: the database layer refuses updates and deletes. Every upload, analysis,
@@ -267,12 +297,72 @@ authenticity decision, approval and stage change is logged with the user (or "Sy
 - Confidence calibration.
 - Several photos per area per visit.
 - Per-wall stage detection.
-- Then Phase 2: Reports; reversal entries for approved expenses.
+- The React Native app for workers and engineers (`mobile/PLAN.md`), with an offline upload queue.
+- Reversal entries for approved expenses; PDF fonts with the ₹ sign.
 
 **Q25. How did you test it?**
-About 315 automated tests: 207 backend (pytest), 62 frontend (Vitest), 47 AI.
-- **Backend tests** use stand-in AI engines so they're fast and repeatable.
-- **AI tests** check each step on generated images.
-- **Real models:** 3 AI tests use the real models.
-- **Manual check:** the full demo flow was run end to end with the real models.
+385 automated tests: 248 backend (pytest), 90 frontend (Vitest + Testing Library), 47 AI.
+- **Backend tests** use an in-memory SQLite database and stand-in AI engines, so they are fast and repeatable;
+  they cover every role on every endpoint (including 404 for non-members), money rounding, PDF contents (read back
+  with pypdf) and Excel cell formats.
+- **AI tests** check each step on generated images; 3 use the real models.
+- **Manual check:** the full demo flow was run end to end with the real models, at desktop and phone width.
 - **Authenticity on real photos:** 35 checks on real and edited photos (see Q17b).
+
+## Likely viva questions (system, finance, reports)
+
+**Q26. Explain the architecture.**
+Three layers in the backend: blueprints (HTTP, JWT, role checks) → services (business rules) → SQLAlchemy models,
+with marshmallow schemas for validation. The AI runs in a separate worker process fed by a database job queue, so
+uploads stay fast. The React app talks only to the JSON API; the planned mobile app reuses the same API. Diagram:
+`docs/ARCHITECTURE.md`.
+
+**Q27. How does login and role-based access work?**
+JWT access token (15 min) + refresh token (7 days); logout puts the token id in a blocklist; a deactivated user's
+tokens stop working immediately. Two levels of roles: the system role (Admin, PM, Site Engineer, Worker) and the
+role inside each project; the effective role is the lower of the two. Non-members get **404**, not 403, so they
+cannot even learn that a project exists.
+
+**Q28. Why PostgreSQL and how do you change the schema?**
+Relational data with strong constraints (unique keys, CHECK constraints, foreign keys, exact NUMERIC money) and JSONB
+for AI details. Schema changes go through Alembic migrations (6 so far); tests use SQLite in memory.
+
+**Q29. How is money handled without rounding errors?**
+`NUMERIC(14,2)` in the database, Python `Decimal` for every sum, strings in the API (`"18500.00"`). The labour amount
+is computed on the server (days × rate). Excel export keeps exact numbers with a ₹ format.
+
+**Q30. How do you stop fraud in expenses?**
+Every expense is entered by one person and approved by another (no self-approval except Admin); once reviewed it is
+locked; rejections need a note; receipts are content-checked; every action is in the append-only audit log; and the
+spend-vs-progress check warns when money runs ahead of verified work.
+
+**Q31. Why compare spending with *verified* progress and not the AI estimate?**
+Money decisions should rest on what a responsible person has signed off. The AI estimate is uncertain (confidence,
+unmeasured accuracy) and is shown next to it, never used for the check.
+
+**Q32. How is the "progress over time" chart built? Do you store snapshots?**
+No snapshots. Every stage change is written to the audit log with its time; the chart replays those events day by
+day from the area's creation, plus AI results by their date. If the replay does not reach today's real values (for
+example changes made before the audit log existed), the chart says the history is incomplete instead of inventing
+points.
+
+**Q33. How are the PDF reports generated? Can they be faked?**
+With reportlab, in Python, from the same services the screens use, at the moment of download; the footer shows who
+generated it and when. Access rules are the same as on screen (finance PDF only for Admin/PM). A PDF can of course
+be edited after download – the source of truth is the database and its audit log, which can be regenerated at any
+time.
+
+**Q34. What did you do for security?**
+Passwords hashed with bcrypt; secrets only in `.env` (never in git); JWT with revocation; role checks on every
+route; files served only through authenticated endpoints (no public upload folder) with `private` cache headers;
+upload validation by real content (not the file name), size and pixel limits; path-traversal-safe storage keys;
+one JSON error format that never leaks stack traces.
+
+**Q35. Why is the Worker screen so simple?**
+Workers on site use a phone, often with little time and in sunlight. They need three things: upload a photo, see
+their photos, see their payments. Big buttons and no menus reduce mistakes; they also see only their own photos.
+
+**Q36. How would this scale to many projects?**
+The API is stateless (JWT), so several API servers can run behind a load balancer; the AI worker can run several
+copies (jobs are claimed one at a time from the queue) or move to a GPU machine; files can move to cloud storage by
+adding one `StorageService` class; PostgreSQL handles the data volume of a construction company easily.

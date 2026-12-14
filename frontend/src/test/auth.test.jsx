@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import Layout from "../components/Layout";
@@ -59,7 +59,7 @@ describe("role-aware navigation", () => {
     expect(labels("project_manager")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
       "Authenticity Queue", "New Project", "Finance", "Reports"]);
     expect(labels("site_engineer")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
-      "Finance"]);
+      "Finance", "Reports"]);
     expect(labels("worker")).toEqual(["Projects", "Upload Photos", "My Photos"]);
   });
 
@@ -73,7 +73,9 @@ describe("role-aware navigation", () => {
   it("renders the simple worker layout without a sidebar", () => {
     renderWithAuth(<Routes><Route path="/" element={<Layout />} /></Routes>,
       { user: { name: "Raju Worker", role: "worker" } });
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Worker" });
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Upload photo", "My photos", "My payments"]);
     expect(screen.queryByText("User Management")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
