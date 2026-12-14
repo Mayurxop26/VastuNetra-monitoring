@@ -55,7 +55,7 @@ describe("role-aware navigation", () => {
   it("gives each role the right menu", () => {
     const labels = (role) => navItemsFor(role).map((i) => i.label);
     expect(labels("admin")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
-      "Authenticity Queue", "New Project", "User Management", "Finance", "Reports"]);
+      "Authenticity Queue", "New Project", "User Management", "Add User", "Finance", "Reports"]);
     expect(labels("project_manager")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
       "Authenticity Queue", "New Project", "Finance", "Reports"]);
     expect(labels("site_engineer")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review"]);

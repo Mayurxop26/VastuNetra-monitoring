@@ -95,16 +95,19 @@ describe("DashboardPage", () => {
 });
 
 describe("Phase 2 placeholders", () => {
-  it("labels Finance and Reports in the menu", () => {
+  it("lists Finance and Reports in the menu without a badge or a bell", () => {
     renderAs("project_manager", <Layout />);
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: /Finance/ })).toHaveTextContent("Coming in Phase 2");
-    expect(within(nav).getByRole("link", { name: /Reports/ })).toHaveTextContent("Coming in Phase 2");
+    expect(within(nav).getByRole("link", { name: "Finance" })).toHaveAttribute("href", "/finance");
+    expect(within(nav).getByRole("link", { name: "Reports" })).toHaveAttribute("href", "/reports");
+    expect(screen.queryByText("Coming in Phase 2")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
   });
 
   it("shows a placeholder page without numbers", () => {
     renderAs("admin", <ComingSoonPage which="finance" />);
-    expect(screen.getByText("Coming in Phase 2")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Finance" })).toBeInTheDocument();
+    expect(screen.queryByText("Coming in Phase 2")).not.toBeInTheDocument();
     expect(screen.getByText(/not built yet/)).toBeInTheDocument();
   });
 });

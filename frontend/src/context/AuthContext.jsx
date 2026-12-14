@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { authApi } from "../api";
-import { tokenStore } from "../api/client";
+import { ACCESS_KEY, tokenStore } from "../api/client";
 
 const AuthContext = createContext(null);
 
@@ -23,6 +23,22 @@ export function AuthProvider({ children }) {
     const onLogout = () => setUser(null);
     window.addEventListener("vn:logout", onLogout);
     return () => window.removeEventListener("vn:logout", onLogout);
+  }, []);
+
+  // Tokens live in localStorage, which every tab shares. When another tab logs in
+  // (maybe as a different role) or logs out, follow it, so this tab never shows one
+  // user while sending another user's token.
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key !== ACCESS_KEY && event.key !== null) return;
+      if (!tokenStore.getAccess()) {
+        setUser(null);
+        return;
+      }
+      authApi.me().then(setUser).catch(() => setUser(null));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   const login = useCallback(async (email, password) => {

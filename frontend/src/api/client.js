@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const ACCESS_KEY = "vn_access_token";
+export const ACCESS_KEY = "vn_access_token";
 const REFRESH_KEY = "vn_refresh_token";
 
 export const tokenStore = {

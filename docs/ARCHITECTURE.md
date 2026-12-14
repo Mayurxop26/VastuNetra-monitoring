@@ -113,7 +113,7 @@ photos in `demo_photos/` through the normal upload service; AI results only come
   review/(ReviewQueuePage = authenticity queue, ReviewInboxPage = photos to review),
   projects/(ProgressPanel, SchedulePanel), DashboardPage (home `/`), ComingSoonPage (Finance/Reports, Phase 2)
 - Module 6 components: `WorkflowPanel` (steps, site review, history), `ComparisonViewer` (slider / side by side,
-  heatmap and segmentation overlays), `NotificationBell` (unread count polled every 60 s)
+  heatmap and segmentation overlays), `NotificationBell` (unread count polled every 60 s; not shown in the menu at present)
 - `src/components/DropZone.jsx` drag-and-drop / camera capture (`capture="environment"`) with preview and pre-checks;
   `AuthImage.jsx` loads protected images as blobs
 

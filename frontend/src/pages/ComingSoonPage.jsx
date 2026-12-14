@@ -18,7 +18,7 @@ export default function ComingSoonPage({ which }) {
   const p = PLANNED[which];
   return (
     <div className="card coming-soon">
-      <h1>{p.title} <span className="badge badge-phase2">Coming in Phase 2</span></h1>
+      <h1>{p.title}</h1>
       <p>This is {p.module}. It is planned for the next phase of the project and is not built yet.</p>
       <h2>Planned features</h2>
       <ul>{p.items.map((i) => <li key={i}>{i}</li>)}</ul>

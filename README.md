@@ -17,8 +17,8 @@ stage status is updated. All AI runs locally on the CPU with free, pretrained mo
 | 5 | Image authenticity (metadata, ELA, noise, copy-move, reuse, AI-image detector) | ✅ |
 | 6 | Progress monitoring (review workflow, verified vs AI progress, timeline, viewer, delays, notifications) | ✅ |
 | – | Home dashboard per role | ✅ (demo phase) |
-| 7 | Finance | Phase 2 (menu item shows "Coming in Phase 2") |
-| 8 | Reports | Phase 2 (menu item shows "Coming in Phase 2") |
+| 7 | Finance | Phase 2 (menu item opens a "not built yet" page) |
+| 8 | Reports | Phase 2 (menu item opens a "not built yet" page) |
 
 Docs: [demo script + viva questions](docs/DEMO.md) · [AI pipeline](docs/AI_PIPELINE.md) ·
 [workflow](docs/WORKFLOW.md) · [API](docs/API.md) · [architecture](docs/ARCHITECTURE.md) · [full setup](docs/SETUP.md)
@@ -102,7 +102,7 @@ The audit log is append-only, so demo data is not deleted. To start again, use a
 ### Tests
 ```powershell
 cd backend;  python -m pytest      # 200 tests
-cd frontend; npm test              # 53 tests
+cd frontend; npm test              # 59 tests
 cd ai;       python -m pytest      # 47 tests (3 use the real models)
 ```
 
@@ -115,7 +115,7 @@ cd ai;       python -m pytest      # 47 tests (3 use the real models)
 - Confidence is a transparent rule, not a calibrated probability, and stage accuracy on Indian site photos has not
   been measured yet (`ai/scripts/evaluate.py` does that once labelled photos exist). See
   [AI pipeline limitations](docs/AI_PIPELINE.md).
-- Finance and Reports are **not built**: their pages only say "Coming in Phase 2".
+- Finance and Reports are **not built**: their pages only list the planned features and say they are not built yet.
 
 ## Demo photo credits
 The 5 photos in `demo_photos/` show one house being built (Trat, Thailand, 2011). They are unmodified copies from

@@ -40,8 +40,8 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 | 5 | Image authenticity (manipulation / AI-generated detection) | ✅ Done |
 | 6 | Progress monitoring (previous vs current comparison, timeline) | ✅ Done |
 | – | Home dashboard per role + demo seed ("75% demo") | ✅ |
-| 7 | Finance | ⏳ Next (menu shows "Coming in Phase 2") |
-| 8 | Reports | Phase 2 (menu shows "Coming in Phase 2") |
+| 7 | Finance | ⏳ Next (menu page says "not built yet") |
+| 8 | Reports | Phase 2 (menu page says "not built yet") |
 
 ## Hard rules (always follow)
 1. **Never fabricate AI results.** No random percentages, no hardcoded/mock outputs presented as real results.
@@ -128,12 +128,17 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 - **Demo phase ("75% demo")** – README.md (run steps) + `docs/DEMO.md` (demo script, viva questions).
   - Home `/` = `DashboardPage` from `GET /api/dashboard` (`dashboard_service`, reuses progress/inbox/authenticity
     code; null + reason, never 0). Worker home = big buttons + own photo counts. Login lands on `/`.
-  - Finance/Reports menu items (Admin/PM) → `ComingSoonPage`, "Coming in Phase 2", no numbers.
+  - Finance/Reports menu items (Admin/PM) → `ComingSoonPage` (planned features, "not built yet", no badge, no numbers).
+  - Notification bell removed from the menu at the user's request (`NotificationBell` component and the
+    notifications API remain; notifications are still created).
   - `flask seed-demo` (`services/demo_seed.py`): 3 demo users (`*@demo.vastunetra.test`, password `DEMO_PASSWORD`),
     project "VastuNetra Demo House", 2 areas, 2 photo pairs from `demo_photos/` (Wikimedia Commons, Khaosaming,
     CC BY-SA 3.0 – credits in `demo_photos/CREDITS.md`; photo 3 is for the live upload). Uploads via the normal
     service; never writes AI results; refuses to run twice (fresh DB to re-seed). Stage setups audited `via=demo_setup`.
   - Protected images sent with ETag + `private, no-cache` (`utils/files.send_private_image`).
+  - Admin menu "Add User" → `/admin/users/new` opens the create form (route-driven, same page).
+  - Tokens are shared by all tabs (localStorage); `AuthContext` listens to `storage` events so every tab follows
+    the latest login/logout (otherwise a tab could show Admin while sending a PM token → 403).
 
 ## Layout
 ```
@@ -191,7 +196,7 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–6 + demo phase complete: 200 backend, 53 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–6 + demo phase complete: 200 backend, 59 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs).

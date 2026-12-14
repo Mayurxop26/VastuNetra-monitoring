@@ -114,13 +114,13 @@ and the viewer says so.
   stage, delay type and planned date, so changing the plan re-arms them.
 * Delay check: the AI worker runs it every `DELAY_CHECK_INTERVAL_MINUTES` (60); `flask check-delays` runs it once
   (e.g. from Windows Task Scheduler). Safe to run repeatedly.
-* The web app checks the unread count every 60 s (bell in the menu).
+* The bell was removed from the menu; notifications are still created and available through the API.
 
 ## 7. Role views
 
 | Role | Sees |
 |---|---|
-| Worker | Upload, **My photos** (status of own uploads, rejection reason), the bell. **Only their own photos** everywhere: other photos, comparisons and results return 404; the upload page says a baseline exists (stage, date) without showing it. |
+| Worker | Upload, **My photos** (status of own uploads, rejection reason). **Only their own photos** everywhere: other photos, comparisons and results return 404; the upload page says a baseline exists (stage, date) without showing it. |
 | Site Engineer | **To Review** inbox, photo workflow + site review, timelines, comparison viewer, progress, schedule (read-only). |
 | Project Manager / Admin | All of the above, plus the authenticity queue, verifying stages, planned dates, audit log. |
 

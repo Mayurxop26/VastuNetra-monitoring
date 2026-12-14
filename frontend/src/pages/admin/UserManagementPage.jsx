@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { usersApi } from "../../api";
 import { errorDetails, errorMessage } from "../../api/client";
 import { Alert, FieldError, Pagination } from "../../components/ui";
@@ -6,6 +7,8 @@ import { useAuth } from "../../context/AuthContext";
 import { ALL_ROLES, ROLE_LABELS } from "../../utils/roles";
 
 const EMPTY_FORM = { name: "", email: "", phone: "", password: "", role: "worker" };
+const LIST_PATH = "/admin/users";
+const ADD_PATH = "/admin/users/new";
 
 export default function UserManagementPage() {
   const { user: me } = useAuth();
@@ -14,7 +17,10 @@ export default function UserManagementPage() {
   const [data, setData] = useState({ items: [], page: 1, pages: 0, total: 0 });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [showForm, setShowForm] = useState(false);
+  // The form is open on /admin/users/new (the "Add User" menu item) and closed on /admin/users.
+  const navigate = useNavigate();
+  const showForm = useLocation().pathname === ADD_PATH;
+  const setShowForm = (open) => navigate(open ? ADD_PATH : LIST_PATH);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formErrors, setFormErrors] = useState({});
 
@@ -74,7 +80,7 @@ export default function UserManagementPage() {
     <div>
       <div className="page-header">
         <h1>User Management</h1>
-        <button className="btn" onClick={() => setShowForm((v) => !v)}>{showForm ? "Close" : "Add user"}</button>
+        <button className="btn" onClick={() => setShowForm(!showForm)}>{showForm ? "Close" : "Add user"}</button>
       </div>
       <Alert>{error}</Alert>
       <Alert kind="success">{notice}</Alert>

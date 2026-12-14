@@ -24,11 +24,10 @@ export const NAV_ITEMS = [
   { to: "/review", label: "Authenticity Queue", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
   { to: "/projects/new", label: "New Project", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
   { to: "/admin/users", label: "User Management", roles: [ROLES.ADMIN] },
-  { to: "/finance", label: "Finance", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER], phase2: true },
-  { to: "/reports", label: "Reports", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER], phase2: true },
+  { to: "/admin/users/new", label: "Add User", roles: [ROLES.ADMIN] },
+  { to: "/finance", label: "Finance", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
+  { to: "/reports", label: "Reports", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },
 ];
-
-export const PHASE2_LABEL = "Coming in Phase 2";
 
 export function navItemsFor(role) {
   return NAV_ITEMS.filter((item) => item.roles.includes(role));

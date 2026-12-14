@@ -30,7 +30,7 @@ Log in as **pm@demo.vastunetra.test**.
 - Progress card: **Verified 15 %** vs **AI-estimated 56.8 %**, side by side and never mixed.
   *Say:* "Verified is what a PM signed off. The AI estimate comes from the photos and always shows its confidence.
   The lowest confidence here is 55 %, so the card says **Requires manual verification**."
-- Menu: **Finance** and **Reports** say *Coming in Phase 2*. Open one: it only lists the plan, with no fake numbers.
+- Menu: **Finance** and **Reports** open a page that lists the planned features and says they are not built yet, with no fake numbers.
 
 ### 2. The AI comparison (the main part) – 3 min
 Projects → VastuNetra Demo House → **Ground floor slab** → *Photos* → **Compare (slider / overlays)**.
@@ -58,7 +58,7 @@ Click a photo → the photo panel → *Authenticity*: **Suspicious, score 51 %**
   *"Public sample photo from 2011; the age is known."* (a note is required to reject, optional to approve).
 
 ### 4. Site review by the engineer – 2 min
-Second window: log in as **engineer@demo.vastunetra.test**. The bell shows notifications (new uploads, delays).
+Second window: log in as **engineer@demo.vastunetra.test**.
 - **To Review** → photo 2 (RCC/Structure) → *Workflow*: Uploaded ✓ · AI analysis ✓ · Authenticity ✓ · Site review.
 - AI suggestion: **Flooring → In progress**, confidence 78 %. Change it to **RCC/Structure → In progress**, because
   the engineer knows it is the slab. *Say:* "The AI suggests and a person decides. Both are written to the audit log."

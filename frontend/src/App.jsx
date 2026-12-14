@@ -44,6 +44,7 @@ export default function App() {
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
           <Route path="admin/users" element={<UserManagementPage />} />
+          <Route path="admin/users/new" element={<UserManagementPage />} />
         </Route>
         <Route path="forbidden" element={<ForbiddenPage />} />
         <Route path="*" element={<NotFoundPage />} />
