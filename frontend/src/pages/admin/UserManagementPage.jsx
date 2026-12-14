@@ -23,6 +23,9 @@ export default function UserManagementPage() {
   const setShowForm = (open) => navigate(open ? ADD_PATH : LIST_PATH);
   const [form, setForm] = useState(EMPTY_FORM);
   const [formErrors, setFormErrors] = useState({});
+  // Inline edit of one row: { id, name, email, phone } while editing, otherwise null.
+  const [editing, setEditing] = useState(null);
+  const [editErrors, setEditErrors] = useState({});
 
   const load = useCallback(async () => {
     try {
@@ -51,6 +54,27 @@ export default function UserManagementPage() {
     } catch (err) {
       setError(errorMessage(err));
       setFormErrors(errorDetails(err));
+    }
+  };
+
+  const startEdit = (u) => {
+    setEditErrors({});
+    setEditing({ id: u.id, name: u.name, email: u.email, phone: u.phone || "" });
+  };
+
+  const saveEdit = async (e) => {
+    e.preventDefault();
+    setEditErrors({});
+    try {
+      const { id, ...fields } = editing;
+      const saved = await usersApi.update(id, { ...fields, phone: fields.phone || null });
+      setNotice(`Saved changes for ${saved.name}.`);
+      setError("");
+      setEditing(null);
+      load();
+    } catch (err) {
+      setError(errorMessage(err));
+      setEditErrors(errorDetails(err));
     }
   };
 
@@ -128,6 +152,27 @@ export default function UserManagementPage() {
           <tbody>
             {data.items.map((u) => {
               const isMe = u.id === me.id;
+              if (editing?.id === u.id) {
+                const set = (key) => (e) => setEditing({ ...editing, [key]: e.target.value });
+                return (
+                  <tr key={u.id} className="row-editing">
+                    <td colSpan={6}>
+                      <form className="edit-user-form" onSubmit={saveEdit} noValidate>
+                        <label>Name<input value={editing.name} onChange={set("name")} /></label>
+                        <label>Email<input type="email" value={editing.email} onChange={set("email")} /></label>
+                        <label>Phone<input value={editing.phone} onChange={set("phone")} placeholder="optional" /></label>
+                        <div className="edit-user-actions">
+                          <button className="btn btn-sm">Save</button>
+                          <button type="button" className="btn btn-sm btn-light" onClick={() => setEditing(null)}>Cancel</button>
+                        </div>
+                        <div className="form-errors">
+                          {["name", "email", "phone"].map((f) => <FieldError key={f} errors={editErrors} name={f} />)}
+                        </div>
+                      </form>
+                    </td>
+                  </tr>
+                );
+              }
               return (
                 <tr key={u.id} className={u.is_active ? "" : "row-inactive"}>
                   <td>{u.name}{isMe && <span className="muted small"> (you)</span>}</td>
@@ -141,7 +186,9 @@ export default function UserManagementPage() {
                   </td>
                   <td><span className={`badge ${u.is_active ? "badge-active" : "badge-cancelled"}`}>
                     {u.is_active ? "Active" : "Inactive"}</span></td>
-                  <td>
+                  <td className="row-actions">
+                    <button className="btn btn-sm btn-light" onClick={() => startEdit(u)}
+                            aria-label={`Edit ${u.name}`}>Edit</button>
                     {!isMe && (
                       <button className={`btn btn-sm ${u.is_active ? "btn-danger" : "btn-light"}`} onClick={() => toggleActive(u)}>
                         {u.is_active ? "Deactivate" : "Reactivate"}

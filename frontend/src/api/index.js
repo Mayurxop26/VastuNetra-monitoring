@@ -10,6 +10,7 @@ export const authApi = {
 export const usersApi = {
   list: (params) => api.get("/users", { params }).then((r) => r.data),
   create: (data) => api.post("/users", data).then((r) => r.data.user),
+  update: (id, data) => api.patch(`/users/${id}`, data).then((r) => r.data.user),
   changeRole: (id, role) => api.patch(`/users/${id}/role`, { role }).then((r) => r.data.user),
   setActive: (id, is_active) => api.patch(`/users/${id}/status`, { is_active }).then((r) => r.data.user),
 };

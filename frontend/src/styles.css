@@ -380,3 +380,12 @@ a.stat:hover { border-color: var(--primary, #1f6f5c); }
 .worker-home { max-width: 640px; }
 .worker-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0 1.5rem; }
 .coming-soon { max-width: 640px; }
+
+/* User management: inline edit row */
+.row-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
+.row-editing td { background: #f4f8f7; }
+.edit-user-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0.75rem; align-items: end; }
+.edit-user-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
+.edit-user-form .form-errors { grid-column: 1 / -1; }
+.edit-user-actions { display: flex; gap: 0.4rem; }
+@media (max-width: 800px) { .edit-user-form { grid-template-columns: 1fr; } }

@@ -137,6 +137,8 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     service; never writes AI results; refuses to run twice (fresh DB to re-seed). Stage setups audited `via=demo_setup`.
   - Protected images sent with ETag + `private, no-cache` (`utils/files.send_private_image`).
   - Admin menu "Add User" → `/admin/users/new` opens the create form (route-driven, same page).
+  - Admin edits name/email/phone inline in User Management (`PATCH /api/users/<id>`, `user_service.update_details`;
+    audited `user.updated` with field names only; email change = new login; 409 EMAIL_EXISTS).
   - Tokens are shared by all tabs (localStorage); `AuthContext` listens to `storage` events so every tab follows
     the latest login/logout (otherwise a tab could show Admin while sending a PM token → 403).
 
@@ -196,7 +198,7 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–6 + demo phase complete: 200 backend, 59 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–6 + demo phase complete: 207 backend, 62 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs).

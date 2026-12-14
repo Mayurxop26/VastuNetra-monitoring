@@ -38,6 +38,19 @@ class LogoutSchema(BaseSchema):
     refresh_token = fields.String(load_default=None, allow_none=True)
 
 
+class UserUpdateSchema(BaseSchema):
+    """Admin edit of a user's details. Send only the fields to change; phone null or "" clears it."""
+
+    name = fields.String(validate=validate.Length(min=2, max=120))
+    email = fields.Email(validate=validate.Length(max=255))
+    phone = fields.String(allow_none=True, validate=validate.Length(max=20))
+
+    @validates("phone")
+    def validate_phone(self, value, **kwargs):
+        if value and not PHONE_RE.match(value):
+            raise ValidationError("Enter a valid phone number.")
+
+
 class UserCreateSchema(RegisterSchema):
     role = fields.String(required=True, validate=validate.OneOf(ROLES))
 

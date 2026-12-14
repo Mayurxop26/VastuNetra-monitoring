@@ -113,6 +113,16 @@ Create a user with any role.
 ### `GET /users/<id>`
 `200 {"user": {...}}`, `404`.
 
+### `PATCH /users/<id>`
+Edit a user's details. Send only the fields to change; `phone` `null` or `""` clears it. An Admin may also edit
+their own details.
+```json
+{ "name": "Gaurav Pawar", "email": "gaurav@example.com", "phone": "+91 98765 43210" }
+```
+`200 {"user": {...}}`. Email is trimmed and lower-cased, and becomes the new login. Errors: `409 EMAIL_EXISTS`,
+`422 VALIDATION_ERROR` (bad email/phone, or empty body), `404`. Audited as `user.updated` with the changed
+field names only (no old or new values).
+
 ### `PATCH /users/<id>/role`
 `{"role": "site_engineer"}` → `200 {"user": {...}}`. Cannot change your own role (`400 SELF_MODIFICATION_NOT_ALLOWED`).
 

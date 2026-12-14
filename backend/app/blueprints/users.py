@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import current_user
 
 from ..models.user import ROLE_ADMIN
-from ..schemas.auth import RoleUpdateSchema, StatusUpdateSchema, UserCreateSchema
+from ..schemas.auth import RoleUpdateSchema, StatusUpdateSchema, UserCreateSchema, UserUpdateSchema
 from ..services import auth_service, user_service
 from ..utils.request import bool_arg, load_json, paginate, pagination_args, search_term
 from ..utils.security import role_required
@@ -33,6 +33,14 @@ def create_user():
 @role_required(ROLE_ADMIN)
 def get_user(user_id: int):
     return jsonify({"user": user_service.get_user(user_id).to_dict()})
+
+
+@bp.patch("/<int:user_id>")
+@role_required(ROLE_ADMIN)
+def update_user(user_id: int):
+    data = load_json(UserUpdateSchema())
+    user = user_service.update_details(current_user, user_id, data)
+    return jsonify({"user": user.to_dict()})
 
 
 @bp.patch("/<int:user_id>/role")

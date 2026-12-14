@@ -20,6 +20,7 @@ const ACTIONS = {
   "authenticity.report_created": "checked a photo's authenticity",
   "authenticity.review_approved": "accepted an authenticity flag", "authenticity.review_rejected": "rejected a photo (authenticity)",
   "stage.status_changed": "changed a stage status", "stage.plan_changed": "changed planned dates",
+  "user.updated": "edited a user's details",
 };
 
 function Stat({ label, value, to, tone }) {

@@ -103,3 +103,60 @@ def test_unknown_user_404(client, make_user, headers_for):
     h = headers_for(make_user(role="admin"))
     assert_error(client.patch("/api/users/9999/role", headers=h, json={"role": "worker"}), 404, "NOT_FOUND")
     assert_error(client.get("/api/users/9999", headers=h), 404, "NOT_FOUND")
+
+
+# --- Editing a user's details (name, email, phone) ---
+
+def test_admin_edits_user_details(client, make_user, headers_for):
+    from app.models import AuditLog
+
+    admin = make_user(role="admin")
+    user = make_user(name="Old Name", email="old@example.com")
+    r = client.patch(f"/api/users/{user.id}", headers=headers_for(admin),
+                     json={"name": "New Name", "email": " New@Example.com ", "phone": "+91 98765 43210"})
+    assert r.status_code == 200
+    body = r.get_json()["user"]
+    assert (body["name"], body["email"], body["phone"]) == ("New Name", "new@example.com", "+91 98765 43210")
+    entry = AuditLog.query.filter_by(action="user.updated").one()
+    assert entry.actor_id == admin.id and entry.entity_id == user.id
+    assert entry.details == {"fields": ["email", "name", "phone"]}   # field names only, no personal data
+
+
+def test_edit_only_phone_and_clear_it(client, make_user, headers_for):
+    admin = make_user(role="admin")
+    user = make_user(name="Keep Me")
+    h = headers_for(admin)
+    assert client.patch(f"/api/users/{user.id}", headers=h, json={"phone": "9876543210"}).get_json()["user"]["phone"] \
+        == "9876543210"
+    cleared = client.patch(f"/api/users/{user.id}", headers=h, json={"phone": ""}).get_json()["user"]
+    assert cleared["phone"] is None and cleared["name"] == "Keep Me"
+
+
+def test_edit_validation_and_duplicate_email(client, make_user, headers_for):
+    admin = make_user(role="admin")
+    make_user(email="taken@example.com")
+    user = make_user()
+    h = headers_for(admin)
+    err = assert_error(client.patch(f"/api/users/{user.id}", headers=h, json={"phone": "abc"}), 422, "VALIDATION_ERROR")
+    assert "phone" in err["details"]
+    assert_error(client.patch(f"/api/users/{user.id}", headers=h, json={"email": "not-an-email"}), 422)
+    assert_error(client.patch(f"/api/users/{user.id}", headers=h, json={}), 422, "VALIDATION_ERROR")
+    assert_error(client.patch(f"/api/users/{user.id}", headers=h, json={"email": "TAKEN@example.com"}), 409,
+                 "EMAIL_EXISTS")
+    assert_error(client.patch("/api/users/9999", headers=h, json={"name": "Nobody"}), 404)
+
+
+def test_edited_email_is_used_to_log_in(client, make_user, headers_for):
+    admin = make_user(role="admin")
+    user = make_user(email="before@example.com", password="Secret123")
+    client.patch(f"/api/users/{user.id}", headers=headers_for(admin), json={"email": "after@example.com"})
+    assert client.post("/api/auth/login", json={"email": "after@example.com", "password": "Secret123"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "before@example.com", "password": "Secret123"}).status_code == 401
+
+
+@pytest.mark.parametrize("role", ["project_manager", "site_engineer", "worker"])
+def test_only_admin_edits_user_details(client, make_user, headers_for, role):
+    actor = make_user(role=role)
+    other = make_user()
+    assert_error(client.patch(f"/api/users/{other.id}", headers=headers_for(actor), json={"phone": "9876543210"}),
+                 403, "FORBIDDEN")

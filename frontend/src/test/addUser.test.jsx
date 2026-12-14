@@ -6,8 +6,9 @@ import UserManagementPage from "../pages/admin/UserManagementPage";
 
 const list = vi.fn();
 const create = vi.fn();
+const update = vi.fn();
 vi.mock("../api", () => ({
-  usersApi: { list: (...a) => list(...a), create: (...a) => create(...a), changeRole: vi.fn(), setActive: vi.fn() },
+  usersApi: { list: (...a) => list(...a), create: (...a) => create(...a), update: (...a) => update(...a), changeRole: vi.fn(), setActive: vi.fn() },
 }));
 
 const EMPTY = { items: [], page: 1, pages: 0, total: 0 };
@@ -26,7 +27,7 @@ function renderAt(path) {
   );
 }
 
-afterEach(() => { list.mockReset(); create.mockReset(); });
+afterEach(() => { list.mockReset(); create.mockReset(); update.mockReset(); });
 
 describe("Add User", () => {
   it("opens the form straight away from the Add User menu address", async () => {
@@ -56,5 +57,46 @@ describe("Add User", () => {
       name: "Gaurav Pawar", email: "gaurav@example.com", role: "project_manager", phone: null })));
     expect(await screen.findByText("Created gaurav@example.com as Project Manager.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Create user" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Edit user", () => {
+  const raju = { id: 9, name: "Raju Kale", email: "raju@example.com", phone: null, role: "worker", is_active: true };
+
+  it("edits a user's phone number in the list", async () => {
+    list.mockResolvedValue({ items: [raju], page: 1, pages: 1, total: 1 });
+    update.mockResolvedValue({ ...raju, phone: "9876543210" });
+    renderAt("/admin/users");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Raju Kale" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("Raju Kale");
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "9876543210" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith(9,
+      { name: "Raju Kale", email: "raju@example.com", phone: "9876543210" }));
+    expect(await screen.findByText("Saved changes for Raju Kale.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+  });
+
+  it("shows the server's message and keeps the form open when saving fails", async () => {
+    list.mockResolvedValue({ items: [raju], page: 1, pages: 1, total: 1 });
+    update.mockRejectedValue({ response: { data: { error: {
+      code: "VALIDATION_ERROR", message: "Invalid input data.", details: { phone: ["Enter a valid phone number."] } } } } });
+    renderAt("/admin/users");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Raju Kale" }));
+    fireEvent.change(screen.getByLabelText("Phone"), { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Enter a valid phone number.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+
+  it("cancel closes the form without saving", async () => {
+    list.mockResolvedValue({ items: [raju], page: 1, pages: 1, total: 1 });
+    renderAt("/admin/users");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Raju Kale" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByText("Raju Kale")).toBeInTheDocument();
   });
 });
