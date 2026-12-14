@@ -161,7 +161,7 @@ Public. **Always creates a `worker`** (any `role` field is ignored).
 ```json
 { "name": "Ravi Kumar", "email": "ravi@example.com", "phone": "+91 98765 43210", "password": "Secret123" }
 ```
-- `name` 2–120 chars; `email` valid, unique (case-insensitive); `phone` optional; `password` 8–72 bytes with ≥1 letter and ≥1 number.
+- `name` 2–120 chars; `email` valid, unique (case-insensitive); `phone` optional, 7–15 digits with an optional leading `+` and spaces, dashes, dots or brackets (e.g. `(+91) 98765-43210`), max 20 characters (same rule for every phone field); `password` 8–72 bytes with ≥1 letter and ≥1 number.
 
 `201`
 ```json

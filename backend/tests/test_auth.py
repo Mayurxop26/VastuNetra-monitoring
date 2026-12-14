@@ -49,6 +49,23 @@ def test_register_rejects_bad_phone(client):
     assert_error(r, 422, "VALIDATION_ERROR")
 
 
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("phone", ["9876543210", "+91 98765 43210", "(+91) 98765-43210", "020.2345.6789", "+919876543210"])
+def test_register_accepts_common_phone_formats(client, phone):
+    r = client.post("/api/auth/register", json={**VALID, "email": f"p{abs(hash(phone))}@example.com", "phone": phone})
+    assert r.status_code == 201, r.get_json()
+    assert r.get_json()["user"]["phone"] == phone
+
+
+@pytest.mark.parametrize("phone", ["12345", "98765abc10", "++919876543210", "+91 98765 43210 9999"])
+def test_register_rejects_wrong_phone_with_example(client, phone):
+    r = client.post("/api/auth/register", json={**VALID, "phone": phone})
+    assert_error(r, 422, "VALIDATION_ERROR")
+    assert "9876543210" in r.get_json()["error"]["details"]["phone"][0]
+
+
 def test_register_requires_json_body(client):
     r = client.post("/api/auth/register", data="not json", content_type="text/plain")
     assert_error(r, 400, "INVALID_JSON")

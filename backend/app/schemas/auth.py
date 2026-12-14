@@ -5,7 +5,15 @@ from marshmallow import ValidationError, fields, validate, validates
 from ..models.user import ROLES
 from . import BaseSchema
 
-PHONE_RE = re.compile(r"^\+?[0-9][0-9\s-]{6,18}$")
+PHONE_CHARS_RE = re.compile(r"^\(?\+?[0-9\s().-]+$")
+PHONE_MESSAGE = "Enter a valid phone number: 7 to 15 digits, e.g. 9876543210 or +91 98765 43210."
+
+
+def is_valid_phone(value: str) -> bool:
+    """Digits with optional leading +, spaces, dashes, dots and brackets; 7-15 digits in total."""
+    if not PHONE_CHARS_RE.match(value):
+        return False
+    return 7 <= sum(ch.isdigit() for ch in value) <= 15
 
 
 def validate_password_strength(value: str) -> None:
@@ -25,8 +33,8 @@ class RegisterSchema(BaseSchema):
 
     @validates("phone")
     def validate_phone(self, value, **kwargs):
-        if value and not PHONE_RE.match(value):
-            raise ValidationError("Enter a valid phone number.")
+        if value and not is_valid_phone(value):
+            raise ValidationError(PHONE_MESSAGE)
 
 
 class LoginSchema(BaseSchema):
@@ -47,8 +55,8 @@ class UserUpdateSchema(BaseSchema):
 
     @validates("phone")
     def validate_phone(self, value, **kwargs):
-        if value and not PHONE_RE.match(value):
-            raise ValidationError("Enter a valid phone number.")
+        if value and not is_valid_phone(value):
+            raise ValidationError(PHONE_MESSAGE)
 
 
 class UserCreateSchema(RegisterSchema):

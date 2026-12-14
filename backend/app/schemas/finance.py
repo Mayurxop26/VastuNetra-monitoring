@@ -8,7 +8,7 @@ from ..models.finance import FINANCE_CATEGORIES, PAYMENT_MODES
 from ..models.project import STAGES
 from ..utils.time import site_today
 from . import BaseSchema
-from .auth import PHONE_RE
+from .auth import PHONE_MESSAGE, is_valid_phone
 from .project import MAX_BUDGET
 
 MAX_DAYS = Decimal("9999.99")
@@ -108,8 +108,8 @@ class VendorSchema(BaseSchema):
 
     @validates("phone")
     def valid_phone(self, value, **kwargs):
-        if value and not PHONE_RE.match(value):
-            raise ValidationError("Enter a valid phone number.")
+        if value and not is_valid_phone(value):
+            raise ValidationError(PHONE_MESSAGE)
 
     @validates("gstin")
     def valid_gstin(self, value, **kwargs):

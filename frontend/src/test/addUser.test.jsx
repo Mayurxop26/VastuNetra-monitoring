@@ -56,7 +56,7 @@ describe("Add User", () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({
       name: "Gaurav Pawar", email: "gaurav@example.com", role: "project_manager", phone: null })));
     expect(await screen.findByText("Created gaurav@example.com as Project Manager.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Create user" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Create user" })).not.toBeInTheDocument());
   });
 });
 

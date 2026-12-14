@@ -70,6 +70,15 @@ label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; f
 .alert-success { background: #e6f4ec; color: var(--ok); }
 .alert-info { background: #eaf2f8; color: var(--primary-dark); }
 .field-error { color: var(--danger); font-size: 0.85rem; }
+.input-invalid { border-color: var(--danger) !important; }
+.password-field { position: relative; display: block; }
+.password-field input { width: 100%; padding-right: 2.75rem; }
+.password-toggle { position: absolute; top: 50%; right: 0.3rem; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.password-toggle:hover { color: var(--text); background: rgba(38, 50, 61, 0.06); }
+.password-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.password-rules { list-style: none; margin: -0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.password-rules .rule-ok { color: var(--ok); }
+.password-rules .rule-todo { color: var(--muted); }
 
 /* Layout */
 .app-shell { display: flex; min-height: 100vh; }

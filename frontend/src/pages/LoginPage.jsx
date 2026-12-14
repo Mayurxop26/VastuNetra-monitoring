@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { Alert } from "../components/ui";
+import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
@@ -41,7 +42,7 @@ export default function LoginPage() {
         </label>
         <label>
           Password
-          <input type="password" autoComplete="current-password" required value={form.password}
+          <PasswordInput autoComplete="current-password" required value={form.password}
                  onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </label>
         <button className="btn btn-block" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>

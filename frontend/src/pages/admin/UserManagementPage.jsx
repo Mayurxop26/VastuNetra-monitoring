@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { usersApi } from "../../api";
 import { errorDetails, errorMessage } from "../../api/client";
 import { Alert, FieldError, Pagination } from "../../components/ui";
+import PasswordInput from "../../components/PasswordInput";
 import { useAuth } from "../../context/AuthContext";
 import { ALL_ROLES, ROLE_LABELS } from "../../utils/roles";
 
@@ -115,7 +116,7 @@ export default function UserManagementPage() {
           <label>Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
           <label>Phone<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
           <label>Temporary password
-            <input type="password" autoComplete="new-password" value={form.password}
+            <PasswordInput autoComplete="new-password" value={form.password}
                    onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </label>
           <label>Role
