@@ -328,7 +328,33 @@ python ai/scripts/authenticity_check.py ai/test_photos      # real/ (+ optional 
 
 It checks each real photo and six edited versions of it (splice, low-quality patch, clone,
 Photoshop tag, stripped, resaved copy) plus any AI images, and writes a CSV.
-**No accuracy figure for real site photos is claimed until this has been run.**
+
+### Results on real photos (14 Dec 2026)
+
+Run on the 5 real demo photos (Canon IXUS 60, 2048×1536, 2011) and the six edits of each, 35 checks in total:
+
+| Variant | n | Verdicts | Signals that fired |
+|---|---|---|---|
+| Original | 5 | Suspicious 5 | capture–upload gap, modified after capture (both true for these files) |
+| Patch from another photo (splice) | 5 | Suspicious 5, **same as the original** | none from the edit: **missed 5/5** |
+| Low-quality JPEG patch | 5 | Suspicious 5, **same as the original** | none from the edit: **missed 5/5** |
+| Region cloned (copy-move) | 5 | **Likely manipulated 5** | copy-move: **caught 5/5** |
+| Photoshop software tag | 5 | Suspicious 5 (score 0.51 → 0.26) | editing software: noticed 5/5, verdict unchanged |
+| Metadata stripped (WhatsApp-like) | 5 | Authentic 5 | missing EXIF only (weak) |
+| Resized + recompressed copy | 5 | **Likely manipulated 5** | reuse: **caught 5/5** |
+
+AI-image detector: 0.00 on all 35 (correct for these real photos). **Not yet tested on AI-generated images.**
+
+What this shows:
+* Copy-move and photo reuse work on real photos.
+* **Spliced patches are not detected on real photos**, although they were 10/10 on the synthetic test images.
+  Real camera processing hides the noise and ELA differences. This is the main known gap.
+* Stripping metadata (e.g. sending through WhatsApp) also removes the capture-time evidence, so an old photo sent
+  this way passes as Authentic.
+* The originals are "Suspicious" only because of their real age (2011). Fresh phone photos are needed to measure
+  false alarms properly.
+
+This is a small test (5 photos, one camera). **It is not an accuracy figure.**
 
 ## 6. Limitations
 
@@ -344,7 +370,10 @@ Photoshop tag, stripped, resaved copy) plus any AI images, and writes a CSV.
    app) are not compared. A cropped copy may fool the camera-noise check; it then gets the weak
    "check manually" signal instead of a decisive one.
 6. **GPS and capture time can be faked** with apps; they support a decision, they do not prove anything.
-7. **The AI detector** has the limits listed in section 2 and has not been measured on Indian site photos.
+7. **The AI detector** has the limits listed in section 2 and has not been measured on Indian site photos
+   or on AI-generated construction images.
+10. **Spliced patches are missed on real photos** (0/5 in the test above). Pixel forensics (ELA, noise) is too
+   weak on real camera JPEGs. A learned splice detector would be the next step.
 8. **Weights and thresholds are not calibrated.** They are transparent starting values, to be tuned
    with `authenticity_check.py` on real data.
 9. **Speed (dev laptop, CPU):** ~0.5 s for a 1024 px photo, ~1.1 s for a 12 MP photo, all checks + detector (copy-move is the slowest part). Per-check times are stored in `details_json.timings_seconds`.

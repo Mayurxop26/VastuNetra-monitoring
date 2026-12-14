@@ -211,5 +211,7 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 - AI installed: torch 2.15 CPU, transformers 5.27, OpenCV 5.1, scikit-image 0.26; models downloaded to `ai/models_cache`.
   transformers 5 has no `config._commit_hash` → revisions read from the cache's `refs/main` (`utils.model_revision`).
   Real pipeline ≈ 3 s/pair warm on the dev laptop.
-- Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. No real site photos tested yet (`ai/test_photos/` empty).
+- Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. Real-photo test (14 Dec 2026, 5 demo photos × 6 edits): clone 5/5, reuse 5/5, Photoshop tag noticed, **splice
+  and low-quality patch 0/5**, stripped EXIF → Authentic; AI detector 0.00 on all, **not tested on AI images**.
+  Results in `docs/AI_PIPELINE.md` (Module 5 §5) and `docs/DEMO.md` Q17b.
 - Next: Module 7 (finance) – plan first, wait for approval.

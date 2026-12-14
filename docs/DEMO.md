@@ -203,7 +203,25 @@ guess) if it can't load.
 
 **Q17. What about WhatsApp photos without EXIF?**
 "Missing EXIF" is deliberately weak (weight 0.15) and can't make a photo suspicious on its own, because messaging
-apps strip EXIF from genuine photos.
+apps strip EXIF from genuine photos. The downside, seen in our test: stripping the metadata also removes the
+"photo is old" evidence, so an old photo forwarded through WhatsApp passes as Authentic.
+
+**Q17b. Did you test the authenticity check on real photos? What were the results?**
+Yes, on the 5 real demo photos plus 6 edited copies of each (35 checks, `ai/scripts/authenticity_check.py`):
+
+| Fake | Result |
+|---|---|
+| Area cloned inside the photo | Caught 5/5 (Likely manipulated) |
+| Old photo resized and re-used | Caught 5/5 (Likely manipulated) |
+| Photoshop tag | Noticed 5/5, score 51 % → 26 %, label stays Suspicious |
+| Patch pasted from another photo | **Missed 0/5** |
+| Low-quality patch pasted in | **Missed 0/5** |
+| Metadata removed | Authentic (by design, see Q17) |
+
+The AI detector gave 0 % on all of them (correct, they are real), but it has **not** been tested on AI-generated
+images yet. *Say:* "Copy-move and re-use detection work. Spliced patches are our known gap: on real camera photos
+the ELA and noise differences are too small. It's a small test, five photos from one camera, so it's not an
+accuracy figure." Details: `docs/AI_PIPELINE.md`, Module 5, section 5.
 
 **Q18. How do you stop the same photo being uploaded twice?**
 - **Exact copies:** rejected at upload by SHA-256.
@@ -237,7 +255,8 @@ authenticity decision, approval and stage change is logged with the user (or "Sy
 - Alignment needs a similar viewpoint.
 - Lighting and debris cause false changes.
 - It runs on the CPU, so it's not real-time.
-- Authenticity checks give evidence, not proof.
+- Authenticity checks give evidence, not proof. Spliced patches were missed on real photos (0/5), and the
+  AI-image detector is untested on AI-generated construction images.
 
 **Q24. What would you improve next?**
 - A small linear classifier on CLIP features trained with labelled site photos (no full training), usually a big
@@ -248,8 +267,9 @@ authenticity decision, approval and stage change is logged with the user (or "Sy
 - Then Phase 2: Finance and Reports.
 
 **Q25. How did you test it?**
-About 300 automated tests: 200 backend (pytest), 53 frontend (Vitest), 47 AI.
+About 315 automated tests: 207 backend (pytest), 62 frontend (Vitest), 47 AI.
 - **Backend tests** use stand-in AI engines so they're fast and repeatable.
 - **AI tests** check each step on generated images.
 - **Real models:** 3 AI tests use the real models.
 - **Manual check:** the full demo flow was run end to end with the real models.
+- **Authenticity on real photos:** 35 checks on real and edited photos (see Q17b).
