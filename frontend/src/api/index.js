@@ -83,6 +83,11 @@ export const projectsApi = {
   removeMember: (projectId, userId) => api.delete(`/projects/${projectId}/members/${userId}`),
 };
 
+/** Home dashboard (demo phase). */
+export const dashboardApi = {
+  get: () => api.get("/dashboard").then((r) => r.data),
+};
+
 /** Module 6 - photo workflow, review inbox, timelines, progress roll-up, schedule. */
 export const workflowApi = {
   inbox: (params) => api.get("/reviews/inbox", { params }).then((r) => r.data),

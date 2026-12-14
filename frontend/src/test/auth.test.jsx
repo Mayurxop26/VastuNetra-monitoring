@@ -54,11 +54,11 @@ describe("ProtectedRoute", () => {
 describe("role-aware navigation", () => {
   it("gives each role the right menu", () => {
     const labels = (role) => navItemsFor(role).map((i) => i.label);
-    expect(labels("admin")).toEqual(["Projects", "Upload Photos", "My Photos", "To Review", "Authenticity Queue",
-      "New Project", "User Management"]);
-    expect(labels("project_manager")).toEqual(["Projects", "Upload Photos", "My Photos", "To Review",
-      "Authenticity Queue", "New Project"]);
-    expect(labels("site_engineer")).toEqual(["Projects", "Upload Photos", "My Photos", "To Review"]);
+    expect(labels("admin")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
+      "Authenticity Queue", "New Project", "User Management", "Finance", "Reports"]);
+    expect(labels("project_manager")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review",
+      "Authenticity Queue", "New Project", "Finance", "Reports"]);
+    expect(labels("site_engineer")).toEqual(["Dashboard", "Projects", "Upload Photos", "My Photos", "To Review"]);
     expect(labels("worker")).toEqual(["Projects", "Upload Photos", "My Photos"]);
   });
 

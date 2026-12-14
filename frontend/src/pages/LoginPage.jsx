@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/projects" replace />;
+  if (user) return <Navigate to="/" replace />;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -20,7 +20,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(form.email, form.password);
-      navigate(location.state?.from?.pathname || "/projects", { replace: true });
+      navigate(location.state?.from?.pathname || "/", { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {

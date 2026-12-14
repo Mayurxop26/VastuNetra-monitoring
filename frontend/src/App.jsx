@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LoginPage from "./pages/LoginPage";
@@ -15,6 +15,8 @@ import ReviewInboxPage from "./pages/review/ReviewInboxPage";
 import AreaTimelinePage from "./pages/images/AreaTimelinePage";
 import MySubmissionsPage from "./pages/images/MySubmissionsPage";
 import { ROLES } from "./utils/roles";
+import DashboardPage from "./pages/DashboardPage";
+import ComingSoonPage from "./pages/ComingSoonPage";
 
 export default function App() {
   return (
@@ -23,7 +25,7 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-        <Route index element={<Navigate to="/projects" replace />} />
+        <Route index element={<DashboardPage />} />
         <Route path="projects" element={<ProjectListPage />} />
         <Route path="projects/:id" element={<ProjectDetailPage />} />
         <Route path="upload" element={<UploadPage />} />
@@ -37,6 +39,8 @@ export default function App() {
           <Route path="projects/new" element={<ProjectFormPage />} />
           <Route path="projects/:id/edit" element={<ProjectFormPage />} />
           <Route path="review" element={<ReviewQueuePage />} />
+          <Route path="finance" element={<ComingSoonPage which="finance" />} />
+          <Route path="reports" element={<ComingSoonPage which="reports" />} />
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
           <Route path="admin/users" element={<UserManagementPage />} />

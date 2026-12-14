@@ -86,6 +86,16 @@ describe("ComparisonViewer", () => {
     expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   });
 
+  it("does not call the previous photo aligned when alignment failed", async () => {
+    analysisApi.forComparison.mockResolvedValue({
+      job: { status: "completed" },
+      result: result({ change_summary: { alignment_success: false, alignment_reason: "Only 14 consistent matches" } }),
+    });
+    render(<ComparisonViewer comparison={comparison} />);
+    expect(await img("Previous (resized, not aligned)")).toBeInTheDocument();
+    expect(screen.getByText(/could not be aligned automatically/)).toBeInTheDocument();
+  });
+
   it("explains results from before the viewer images existed", async () => {
     analysisApi.forComparison.mockResolvedValue({
       job: { status: "completed" }, result: result({ aligned_previous_url: null, segmentation_url: null }),

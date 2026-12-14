@@ -63,6 +63,9 @@ export default function ComparisonViewer({ comparison }) {
   const afterSrc = overlaySrc || cur.file_url;
   const size = result?.overlay_size;
   const aspect = size ? `${size[0]} / ${size[1]}` : cur.width && cur.height ? `${cur.width} / ${cur.height}` : undefined;
+  // "aligned" only when the AI really aligned the photos; otherwise the saved image is just resized.
+  const prevLabel = !aligned ? "Previous"
+    : result?.change_summary?.alignment_success ? "Previous (aligned)" : "Previous (resized, not aligned)";
   const toggle = (name) => setOverlay(overlay === name ? null : name);
   const afterLabel = overlay === "heatmap" ? "Current + changes" : overlay === "segmentation" ? "Current + surfaces" : "Current";
 
@@ -102,12 +105,12 @@ export default function ComparisonViewer({ comparison }) {
 
       {mode === "slider" ? (
         <BeforeAfterSlider beforeSrc={beforeSrc} afterSrc={afterSrc} aspect={aspect}
-                           beforeLabel={aligned ? "Previous (aligned)" : "Previous"} afterLabel={afterLabel} />
+                           beforeLabel={prevLabel} afterLabel={afterLabel} />
       ) : (
         <div className="side-by-side">
           <figure>
             <AuthImage src={beforeSrc} alt="Previous photo" className="side-img" style={{ aspectRatio: aspect }} />
-            <figcaption className="small">Previous{aligned ? " (aligned)" : ""} · {prev.stage_label}</figcaption>
+            <figcaption className="small">{prevLabel} · {prev.stage_label}</figcaption>
           </figure>
           <figure>
             <AuthImage src={afterSrc} alt={afterLabel} className="side-img" style={{ aspectRatio: aspect }} />

@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/projects" replace />;
+  if (user) return <Navigate to="/" replace />;
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 

@@ -48,6 +48,10 @@ npm run dev
 ```
 Open http://localhost:5173 and log in with the admin from `.env`.
 
+## Demo data
+Set `DEMO_PASSWORD` in `.env`, then `cd backend; flask seed-demo; flask ai-worker --once`.
+Step-by-step demo: [DEMO.md](DEMO.md). To seed again, start from a new database (the audit log is append-only).
+
 ## 5. Tests
 ```powershell
 cd backend; python -m pytest

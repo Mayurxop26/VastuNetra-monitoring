@@ -39,8 +39,9 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 | 4 | AI progress detection | ✅ Done |
 | 5 | Image authenticity (manipulation / AI-generated detection) | ✅ Done |
 | 6 | Progress monitoring (previous vs current comparison, timeline) | ✅ Done |
-| 7 | Finance | ⏳ Next |
-| 8 | Dashboard & reports | – |
+| – | Home dashboard per role + demo seed ("75% demo") | ✅ |
+| 7 | Finance | ⏳ Next (menu shows "Coming in Phase 2") |
+| 8 | Reports | Phase 2 (menu shows "Coming in Phase 2") |
 
 ## Hard rules (always follow)
 1. **Never fabricate AI results.** No random percentages, no hardcoded/mock outputs presented as real results.
@@ -124,6 +125,15 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     stage_delayed (PMs+Engineers), photo_rejected (uploader). Admins only as fallback (they are never members).
     Delay check hourly in `flask ai-worker` and `flask check-delays`.
   - Viewer: AI pipeline 0.6.0 also saves `aligned_previous_jpg` + `segmentation_png`; older results → `NOT_AVAILABLE`.
+- **Demo phase ("75% demo")** – README.md (run steps) + `docs/DEMO.md` (demo script, viva questions).
+  - Home `/` = `DashboardPage` from `GET /api/dashboard` (`dashboard_service`, reuses progress/inbox/authenticity
+    code; null + reason, never 0). Worker home = big buttons + own photo counts. Login lands on `/`.
+  - Finance/Reports menu items (Admin/PM) → `ComingSoonPage`, "Coming in Phase 2", no numbers.
+  - `flask seed-demo` (`services/demo_seed.py`): 3 demo users (`*@demo.vastunetra.test`, password `DEMO_PASSWORD`),
+    project "VastuNetra Demo House", 2 areas, 2 photo pairs from `demo_photos/` (Wikimedia Commons, Khaosaming,
+    CC BY-SA 3.0 – credits in `demo_photos/CREDITS.md`; photo 3 is for the live upload). Uploads via the normal
+    service; never writes AI results; refuses to run twice (fresh DB to re-seed). Stage setups audited `via=demo_setup`.
+  - Protected images sent with ETag + `private, no-cache` (`utils/files.send_private_image`).
 
 ## Layout
 ```
@@ -173,13 +183,15 @@ python ai/scripts/evaluate.py my_photos [--model siglip]
 python ai/scripts/authenticity_check.py ai/test_photos
 # stage-delay notifications (also runs hourly inside flask ai-worker)
 cd backend; flask check-delays
+# demo data (DEMO_PASSWORD in .env; empty database) - see docs/DEMO.md
+cd backend; flask seed-demo; flask ai-worker --once
 
 # after changing models
 cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–6 complete: 188 backend, 46 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–6 + demo phase complete: 200 backend, 53 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs).

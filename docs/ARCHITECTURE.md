@@ -97,6 +97,13 @@ upload ─► AI analysis ─► authenticity ─► (authenticity review) ─�
 - `project_service`: actual dates from status changes, `stage_delay()` rules, Worker visibility
   (`can_see_image` / `can_see_comparison`, applied by every image, comparison, analysis and authenticity lookup).
 
+## Home dashboard (demo phase)
+`dashboard_service.dashboard(user)` → `GET /api/dashboard`: project counts, Verified vs AI-estimated progress per
+project, review queue, flagged photos, authenticity queue and recent activity (by role). It only calls existing
+services (`progress_service.project_rollup`, `workflow_service.inbox`, `authenticity_service.review_queue_query`),
+so its figures always match the project pages. Demo data: `services/demo_seed.py` (`flask seed-demo`) uploads the
+photos in `demo_photos/` through the normal upload service; AI results only come from the worker.
+
 ## Frontend
 - `src/api/` axios client (token header, automatic refresh) + endpoint wrappers
 - `src/context/AuthContext.jsx` session state
@@ -104,7 +111,7 @@ upload ─► AI analysis ─► authenticity ─► (authenticity review) ─�
 - `src/pages/` Login, Register, admin/UserManagement, projects/(List, Detail, Form, AreaCard, MembersPanel),
   images/(UploadPage, AreaGalleryPage + ImageModal, AreaTimelinePage, MySubmissionsPage),
   review/(ReviewQueuePage = authenticity queue, ReviewInboxPage = photos to review),
-  projects/(ProgressPanel, SchedulePanel)
+  projects/(ProgressPanel, SchedulePanel), DashboardPage (home `/`), ComingSoonPage (Finance/Reports, Phase 2)
 - Module 6 components: `WorkflowPanel` (steps, site review, history), `ComparisonViewer` (slider / side by side,
   heatmap and segmentation overlays), `NotificationBell` (unread count polled every 60 s)
 - `src/components/DropZone.jsx` drag-and-drop / camera capture (`capture="environment"`) with preview and pre-checks;

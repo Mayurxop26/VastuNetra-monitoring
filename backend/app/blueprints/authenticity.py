@@ -1,7 +1,6 @@
 """Module 5 - authenticity reports, review queue and audit log."""
-import io
 
-from flask import Blueprint, jsonify, request, send_file
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import current_user, jwt_required
 
 from ..errors import APIError
@@ -9,6 +8,7 @@ from ..models import AuditLog
 from ..models.authenticity import REVIEW_STATES, VERDICTS
 from ..services import audit_service, project_service
 from ..services import authenticity_service as svc
+from ..utils.files import send_private_image
 from ..utils.request import paginate, pagination_args
 from ..utils.security import role_required
 
@@ -59,9 +59,7 @@ def report_copymove(report_id: int):
 def _report_png(report_id: int, which: str):
     report, perms = svc.get_report_for(current_user, report_id)
     svc.require_details(perms)
-    response = send_file(io.BytesIO(svc.read_file(report, which)), mimetype="image/png", max_age=0)
-    response.headers["Cache-Control"] = "private, max-age=3600"
-    return response
+    return send_private_image(svc.read_file(report, which), "image/png")
 
 
 @bp.post("/authenticity/reports/<int:report_id>/review")

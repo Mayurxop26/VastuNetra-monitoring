@@ -1,7 +1,6 @@
 """Module 3 - site image upload, history, files, review and comparisons."""
-import io
 
-from flask import Blueprint, jsonify, request, send_file
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import current_user, jwt_required
 from marshmallow import fields, validate
 
@@ -10,6 +9,7 @@ from ..schemas import BaseSchema
 from ..services import image_service as svc
 from ..services import project_service
 from ..services.image_processing import ALLOWED_EXTENSIONS
+from ..utils.files import send_private_image
 from ..utils.request import load_json, paginate, pagination_args
 
 bp = Blueprint("images", __name__, url_prefix="/api")
@@ -80,10 +80,7 @@ def get_image(image_id: int):
 def _send(image, thumbnail: bool):
     data = svc.read_file(image, thumbnail)
     mimetype = "image/jpeg" if thumbnail else image.mime_type
-    response = send_file(io.BytesIO(data), mimetype=mimetype, max_age=0)
-    response.headers["Cache-Control"] = "private, max-age=3600"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    return response
+    return send_private_image(data, mimetype)
 
 
 @bp.get("/images/<int:image_id>/file")

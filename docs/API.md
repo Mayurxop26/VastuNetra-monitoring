@@ -692,3 +692,43 @@ An area without an AI estimate has `"ai_estimate": {"percent": null, "reason": "
 ```
 Kinds: `upload_to_review`, `suspicious_image`, `stage_delayed`, `photo_rejected`. `link` is a web-app path.
 
+---
+
+## Demo phase – home dashboard
+
+### `GET /dashboard` (any logged-in user)
+Everything the role's home screen needs, computed from real rows with the same code as the other endpoints.
+Missing data is `null` with a reason, never 0. Projects the user is not a member of are never counted; cancelled
+projects are left out.
+
+Worker (system role `worker`):
+```json
+{"role": "worker",
+ "my_photos": {"total": 3, "waiting": 1, "approved": 1, "rejected": 1, "recent": [{"image", "workflow", "project"}]}}
+```
+Admin / Project Manager / Site Engineer:
+```json
+{"role": "project_manager",
+ "projects": {"total": 1, "active": 1, "delayed_stages": 2,
+              "items": [{"id": 1, "name": "...", "status": "active", "location": "...", "area_count": 2,
+                         "role": "project_manager", "verified_percent": 15.0, "reported_percent": 33.8,
+                         "ai_estimate": {"percent": 56.8, "areas_with_estimate": 2, "area_count": 2,
+                                         "lowest_confidence": 0.55, "needs_manual_review": true,
+                                         "message": "Requires manual verification", "reasons": ["..."]},
+                         "delayed_stage_count": 2}]},
+ "review_queue": {"total": 4, "counts_by_step": {"authenticity_review": 4}, "oldest": [{"image", "workflow", "project", "ai_suggestion"}]},
+ "flagged_images": {"total": 0, "recent": []},
+ "authenticity_queue": {"total": 4, "by_verdict": {"suspicious": 4}, "oldest": [{"report", "image", "project"}]},
+ "recent_activity": [{"...audit entry", "project_name": "..."}]}
+```
+`review_queue` = photos not yet approved/rejected in projects where the user is effectively a Site Engineer or
+higher (same as `GET /reviews/inbox`, first 5). `flagged_images` = photos with status `flagged` (rejected).
+`authenticity_queue` and `recent_activity` (latest 8 audit entries of projects the user manages; Admin: all) are
+`null` for Site Engineers. The `ai_estimate` object is the project roll-up from `GET /projects/<id>/progress`.
+
+### Change: protected image files
+`/images/<id>/file`, `/images/<id>/thumbnail`, the analysis heatmap / aligned-previous / segmentation images and the
+authenticity ELA / copy-move images are now sent with an `ETag` and `Cache-Control: private, no-cache` (was
+`max-age=3600`). The browser always revalidates (cheap `304 Not Modified` when unchanged), so a re-created
+database can never show an old picture under a reused id.
+

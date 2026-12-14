@@ -110,6 +110,32 @@ def register_cli(app):
         click.echo(f"{out['date']}: checked {out['checked']} planned stage(s), {out['delayed']} delayed, "
                    f"{out['notifications_created']} new notification(s).")
 
+    @app.cli.command("seed-demo")
+    @click.option("--photos", default=None, help="Folder with the demo photos (default: <project>/demo_photos)")
+    def seed_demo(photos):
+        """Create the demo users, project and photo pairs (run once on an empty database)."""
+        from pathlib import Path
+
+        from .errors import APIError
+        from .services.demo_seed import seed_demo as run_seed
+
+        password = os.getenv("DEMO_PASSWORD")
+        if not password or len(password) < 8:
+            raise click.ClickException("Set DEMO_PASSWORD (8+ characters, letters and a digit) in .env first.")
+        folder = Path(photos) if photos else Path(app.root_path).parents[1] / "demo_photos"
+        try:
+            summary = run_seed(folder, password)
+        except APIError as err:
+            raise click.ClickException(err.message)
+        click.echo(f"Demo project created (id {summary['project_id']}).")
+        click.echo("Demo logins (password = DEMO_PASSWORD): " + ", ".join(summary["users"]))
+        for u in summary["uploads"]:
+            click.echo(f"  {u['area']}: comparison {u['comparison_id']} queued")
+            for w in u["warnings"]:
+                click.echo(f"    warning: {w}")
+        click.echo("Next: run `flask ai-worker --once` to analyse the photos (about 1 minute).")
+        click.echo(f"Photo for the live upload step: {summary['live_photo']}")
+
     @app.cli.command("create-tables")
     def create_tables():
         """Create tables directly (quick local SQLite use only; prefer `flask db upgrade`)."""

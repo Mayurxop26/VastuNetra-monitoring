@@ -1,9 +1,9 @@
 """Module 4 - start AI analysis, check job status, read results and heatmaps."""
-import io
 
-from flask import Blueprint, jsonify, send_file
+from flask import Blueprint, jsonify
 from flask_jwt_extended import current_user, jwt_required
 
+from ..utils.files import send_private_image
 from ..services import analysis_service as svc
 
 bp = Blueprint("analysis", __name__, url_prefix="/api")
@@ -47,9 +47,7 @@ def get_result(result_id: int):
 @jwt_required()
 def heatmap(result_id: int):
     result = svc.get_result_for(current_user, result_id)
-    response = send_file(io.BytesIO(svc.read_heatmap(result)), mimetype="image/png", max_age=0)
-    response.headers["Cache-Control"] = "private, max-age=3600"
-    return response
+    return send_private_image(svc.read_heatmap(result), "image/png")
 
 
 @bp.get("/analysis/results/<int:result_id>/aligned-previous")
@@ -57,9 +55,7 @@ def heatmap(result_id: int):
 def aligned_previous(result_id: int):
     """Module 6: the previous photo warped onto the current photo's frame (before/after slider)."""
     result = svc.get_result_for(current_user, result_id)
-    response = send_file(io.BytesIO(svc.read_viewer_image(result, "aligned")), mimetype="image/jpeg", max_age=0)
-    response.headers["Cache-Control"] = "private, max-age=3600"
-    return response
+    return send_private_image(svc.read_viewer_image(result, "aligned"), "image/jpeg")
 
 
 @bp.get("/analysis/results/<int:result_id>/segmentation")
@@ -67,6 +63,4 @@ def aligned_previous(result_id: int):
 def segmentation(result_id: int):
     """Module 6: surface groups of the current photo as a colour overlay."""
     result = svc.get_result_for(current_user, result_id)
-    response = send_file(io.BytesIO(svc.read_viewer_image(result, "segmentation")), mimetype="image/png", max_age=0)
-    response.headers["Cache-Control"] = "private, max-age=3600"
-    return response
+    return send_private_image(svc.read_viewer_image(result, "segmentation"), "image/png")
