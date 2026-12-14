@@ -154,6 +154,9 @@ uploads/   local image storage (git-ignored)
 ```
 
 ## Run commands (keep updated)
+New computer: `setup.ps1` (venv, pip, npm, `.env` with typed passwords + SQLite, migrate, seed-admin, seed-demo,
+ai-worker --once if AI installed; safe to re-run) then `start.ps1` (opens backend/AI worker/website windows).
+
 All from the project root `D:\Vastunetra project` in PowerShell.
 
 ```powershell

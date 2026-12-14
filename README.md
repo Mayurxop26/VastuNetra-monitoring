@@ -25,6 +25,27 @@ Docs: [demo script + viva questions](docs/DEMO.md) · [AI pipeline](docs/AI_PIPE
 
 ---
 
+## Quick start (new computer, 2 commands)
+
+Needs **Python 3.10+** (tick "Add to PATH" when installing) and **Node.js 18+**. Open PowerShell in the project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+Run this once. It installs everything, creates `.env` and the database, and asks you to **type the Admin password and the
+demo-account password**. Passwords stay in `.env` on that computer and are never on GitHub, so use whatever
+passwords you agreed on. Logins and data are per computer, because the database is not on GitHub either.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1
+```
+Run this every time. It opens the backend and website windows and the browser at http://localhost:5173.
+Log in as `admin@vastunetra.local`, `pm@demo.vastunetra.test`, `engineer@demo.vastunetra.test` or
+`worker@demo.vastunetra.test`.
+
+The AI part (~2 GB) is optional and not installed by `setup.ps1`. Without it, photos wait in "AI analysis". To add
+it, follow the AI lines in step 1 below, then run `setup.ps1` again.
+
 ## Run it (Windows, PowerShell)
 
 All commands start from the project folder. You need **Python 3.12**, **Node.js 22+** and **Git**.
