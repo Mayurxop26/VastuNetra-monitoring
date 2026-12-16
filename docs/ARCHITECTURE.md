@@ -168,7 +168,7 @@ spend-vs-progress rule using `project_service.project_verified_progress`. Tables
 - `src/context/AuthContext.jsx` session state
 - `src/components/ProtectedRoute.jsx` login + role guard; `Layout.jsx` role-aware shell (simple Worker layout)
 - `src/pages/` Login, Register, admin/UserManagement, projects/(List, Detail, Form, AreaCard, MembersPanel),
-  images/(UploadPage, AreaGalleryPage + ImageModal, AreaTimelinePage, MySubmissionsPage),
+  images/(UploadPage, AiVerificationPage, AreaGalleryPage + ImageModal, AreaTimelinePage, MySubmissionsPage),
   review/(ReviewQueuePage = authenticity queue, ReviewInboxPage = photos to review),
   projects/(ProgressPanel, SchedulePanel), DashboardPage (home `/`), finance/(FinancePage with tabs, MyPaymentsPage),
   reports/ReportsPage (charts + downloads)

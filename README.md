@@ -125,8 +125,8 @@ The audit log is append-only, so demo data is not deleted. To start again, use a
 
 ### Tests
 ```powershell
-cd backend;  python -m pytest      # 248 tests
-cd frontend; npm test              # 90 tests
+cd backend;  python -m pytest      # 257 tests
+cd frontend; npm test              # 108 tests
 cd ai;       python -m pytest      # 47 tests (3 use the real models)
 ```
 

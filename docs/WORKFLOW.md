@@ -121,10 +121,18 @@ and the viewer says so.
 | Role | Sees |
 |---|---|
 | Worker | Upload, **My photos** (status of own uploads, rejection reason). **Only their own photos** everywhere: other photos, comparisons and results return 404; the upload page says a baseline exists (stage, date) without showing it. |
-| Site Engineer | **To Review** inbox, photo workflow + site review, timelines, comparison viewer, progress, schedule (read-only). |
+| Site Engineer | **To Review** inbox, **AI Verification** page, photo workflow + site review, timelines, comparison viewer, progress, schedule (read-only). |
 | Project Manager / Admin | All of the above, plus the authenticity queue, verifying stages, planned dates, audit log. |
 
-React: `pages/review/ReviewInboxPage`, `pages/images/AreaTimelinePage`, `pages/images/MySubmissionsPage`,
+**AI Verification page** (`/ai-verification`, Site Engineer / PM / Admin): choose project, area and stage, add a
+previous **and** a current image, click *Run AI verification*. The pair goes through the normal upload
+(`POST /areas/<id>/images`: same checks, audit log, duplicate rule, review flow), then the page polls
+`GET /comparisons/<id>/analysis` every 3 s and shows, on one page: upload → AI status, the detected stage with its
+confidence ("Requires manual verification" when low), the AI progress estimate, the before/after viewer with
+heatmap and segmentation, and the authenticity verdict of both photos. After a minute in the queue it says the AI
+worker may not be running. No new endpoint; nothing is shown that the AI worker did not produce.
+
+React: `pages/images/AiVerificationPage`, `pages/review/ReviewInboxPage`, `pages/images/AreaTimelinePage`, `pages/images/MySubmissionsPage`,
 `pages/projects/ProgressPanel`, `SchedulePanel`, `components/WorkflowPanel`, `ComparisonViewer`, `NotificationBell`.
 
 ## 8. Limitations

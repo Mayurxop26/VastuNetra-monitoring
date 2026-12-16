@@ -10,6 +10,7 @@ import ProjectDetailPage from "./pages/projects/ProjectDetailPage";
 import ProjectFormPage from "./pages/projects/ProjectFormPage";
 import AreaGalleryPage from "./pages/images/AreaGalleryPage";
 import UploadPage from "./pages/images/UploadPage";
+import AiVerificationPage from "./pages/images/AiVerificationPage";
 import ReviewQueuePage from "./pages/review/ReviewQueuePage";
 import ReviewInboxPage from "./pages/review/ReviewInboxPage";
 import AreaTimelinePage from "./pages/images/AreaTimelinePage";
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="my-submissions" element={<MySubmissionsPage />} />
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]} />}>
           <Route path="reviews" element={<ReviewInboxPage />} />
+          <Route path="ai-verification" element={<AiVerificationPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />}>
           <Route path="projects/new" element={<ProjectFormPage />} />

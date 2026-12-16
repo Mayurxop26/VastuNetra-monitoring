@@ -58,6 +58,11 @@ Log in (second window) as **pm@demo.vastunetra.test**.
   never mix them, and an area without photos is left out of the AI average, never counted as 0."
 
 ### 3. The AI comparison (the main part) – 3 min
+*Quick way:* menu **AI Verification** → choose project, area and stage → add a previous and a current image →
+**Run AI verification**. The same page shows the AI status, the detected stage with confidence, the progress
+estimate, the before/after slider with heatmap, and the authenticity verdict of both photos. (Use photos that were
+not uploaded before: the duplicate check blocks a second copy.) The detailed walk-through:
+
 Projects → Sai Residency → **Ground floor slab** → *Photos* → **Compare (slider / overlays)**.
 - **Slider** between previous (foundation) and current (steel mesh); **change heatmap** with numbered regions;
   **segmentation** (Mask2Former picks out floor, buildings, people).

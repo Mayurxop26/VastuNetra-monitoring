@@ -19,6 +19,7 @@ export const NAV_ITEMS = [
   { to: "/", label: "Dashboard", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER] },
   { to: "/projects", label: "Projects", roles: ALL_ROLES },
   { to: "/upload", label: "Upload Photos", roles: ALL_ROLES },
+  { to: "/ai-verification", label: "AI Verification", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER] },
   { to: "/my-submissions", label: "My Photos", roles: ALL_ROLES },
   { to: "/reviews", label: "To Review", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER] },
   { to: "/review", label: "Authenticity Queue", roles: [ROLES.ADMIN, ROLES.PROJECT_MANAGER] },

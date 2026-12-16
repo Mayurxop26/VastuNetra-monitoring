@@ -135,6 +135,10 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     project "Sai Residency - Demo G+1 House", 4 areas (2 with photo pairs), 2 photo pairs from `demo_photos/` (Wikimedia Commons, Khaosaming,
     CC BY-SA 3.0 – credits in `demo_photos/CREDITS.md`; photo 3 is for the live upload). Uploads via the normal
     service; never writes AI results; refuses to run twice (fresh DB to re-seed). Stage setups audited `via=demo_setup`.
+  - **AI Verification page** (`/ai-verification`, menu after Upload Photos; Admin/PM/Engineer): previous + current
+    image (both required) → normal upload → polls `GET /comparisons/<id>/analysis` (3 s; counts checks so equal
+    replies still re-poll) → stage, confidence, AI progress, `ComparisonViewer`, `AuthenticityPanel` ×2. Long-wait
+    hint after 60 s queued. Frontend only, no new endpoint. `pages/images/AiVerificationPage.jsx`.
   - Protected images sent with ETag + `private, no-cache` (`utils/files.send_private_image`).
   - Admin menu "Add User" → `/admin/users/new` opens the create form (route-driven, same page).
   - Admin edits name/email/phone inline in User Management (`PATCH /api/users/<id>`, `user_service.update_details`;
@@ -234,7 +238,7 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–8 complete: 248 backend, 90 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–8 complete: 257 backend, 108 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs)
