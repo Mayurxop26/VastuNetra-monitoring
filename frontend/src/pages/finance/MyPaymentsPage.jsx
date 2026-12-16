@@ -15,9 +15,9 @@ export default function MyPaymentsPage() {
   return (
     <div className="my-payments">
       <h1>My payments</h1>
-      <div className="stats">
-        <div className="stat"><div className="stat-value ok-text">{formatMoney(data.approved_total)}</div><div className="stat-label">Approved</div></div>
-        <div className="stat"><div className="stat-value">{formatMoney(data.pending_total)}</div><div className="stat-label">Waiting for approval</div></div>
+      <div className="stats stats-money">
+        <div className="stat card"><div className="stat-value ok-text">{formatMoney(data.approved_total)}</div><div className="stat-label">Approved</div></div>
+        <div className="stat card"><div className="stat-value">{formatMoney(data.pending_total)}</div><div className="stat-label">Waiting for approval</div></div>
       </div>
       {data.items.length === 0 ? <p className="muted big-text">No payments recorded for you yet.</p> : (
         <ul className="payment-list">

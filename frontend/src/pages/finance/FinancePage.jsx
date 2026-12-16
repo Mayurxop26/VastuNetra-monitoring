@@ -137,12 +137,12 @@ export function SummaryTab({ projectId }) {
   const sp = s.spend_vs_progress;
   return (
     <div>
-      <div className="stats">
-        <div className="stat"><div className="stat-value">{formatMoney(t.budget)}</div><div className="stat-label">Project budget</div></div>
-        <div className="stat"><div className={`stat-value ${t.status === "over" ? "danger-text" : ""}`}>{formatMoney(t.spent)}</div>
+      <div className="stats stats-money">
+        <div className="stat card"><div className="stat-value">{formatMoney(t.budget)}</div><div className="stat-label">Project budget</div></div>
+        <div className="stat card"><div className={`stat-value ${t.status === "over" ? "danger-text" : ""}`}>{formatMoney(t.spent)}</div>
           <div className="stat-label">Spent (approved){t.percent_used !== null && ` · ${t.percent_used}%`}</div></div>
-        <div className="stat"><div className="stat-value">{formatMoney(t.pending)}</div><div className="stat-label">Waiting for approval</div></div>
-        <div className="stat"><div className={`stat-value ${Number(t.remaining) < 0 ? "danger-text" : ""}`}>{formatMoney(t.remaining)}</div>
+        <div className="stat card"><div className="stat-value">{formatMoney(t.pending)}</div><div className="stat-label">Waiting for approval</div></div>
+        <div className="stat card"><div className={`stat-value ${Number(t.remaining) < 0 ? "danger-text" : ""}`}>{formatMoney(t.remaining)}</div>
           <div className="stat-label">Remaining</div></div>
       </div>
 
