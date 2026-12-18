@@ -5,7 +5,7 @@
 flowchart LR
   subgraph Clients
     W["React web app<br/>(Vite, React Router, Recharts)<br/>frontend/"]
-    M["React Native app<br/>(planned, mobile/PLAN.md)"]
+    M["Flutter app (Android)<br/>mobile/"]
   end
   subgraph API["Flask API  (backend/app)"]
     BP["Blueprints<br/>HTTP + JWT + roles"]
@@ -36,7 +36,7 @@ Text version:
                                      │   ├─► uploads/ (photos, receipts, heatmaps) via StorageService
                                      │   └─► reports: reportlab PDF, openpyxl XLSX, CSV
                                      └─► analysis_jobs queue ──► flask ai-worker ──► ai/ (local models)
- React Native (mobile/, planned) ──same API──┘
+ Flutter app (mobile/)      ──same API──┘
 ```
 
 ## Request flow (example: a worker uploads a photo)

@@ -1,4 +1,8 @@
-# VastuNetra mobile app – plan (not built yet)
+# VastuNetra mobile app – original plan
+
+> **Status (18 Dec 2026):** built in **Flutter** instead of Expo – see [README.md](README.md) for what exists and how to
+> run it. The scope below (Worker upload, Engineer review) was kept and an AI verification screen was added.
+> Not built yet from this plan: the offline upload queue and push notifications.
 
 A small **React Native (Expo)** app for the two people who are on site all day: the **Worker** (take and upload
 photos, see their payments) and the **Site Engineer** (review photos, update stages). It reuses the existing Flask

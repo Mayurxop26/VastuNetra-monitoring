@@ -19,7 +19,7 @@ Monitor construction progress from site photos:
 | Backend | Flask 3 (app factory + blueprints), Flask-JWT-Extended, marshmallow |
 | Database | PostgreSQL (SQLAlchemy 2 + Flask-Migrate/Alembic). Tests use in-memory SQLite. |
 | AI | `ai/` Python package: OpenCV, PyTorch, **pretrained Hugging Face models, local inference only** |
-| Mobile | React Native (later, in `mobile/`) |
+| Mobile | Flutter 3.50 (Android; `mobile/`), same API, no mobile-only endpoints |
 
 No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 
@@ -177,7 +177,19 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
   - `seed-demo` also creates finance through the normal services: budget ₹45 L split (₹42.3 L), 4 vendors "(demo)",
     12 expenses (9 approved, 2 pending, 1 rejected), RCC 105 % over budget. Nothing back-dated.
   - No new migration in Module 8. Tests read PDFs back with pypdf (tests-only dependency).
-  - `mobile/PLAN.md`: Expo plan (Worker upload with offline queue, Engineer review) – plan only.
+  - `mobile/PLAN.md`: the original Expo plan; superseded by the Flutter app (see Mobile below).
+
+- **Mobile app (Flutter)** – `mobile/README.md` (run steps), Flutter 3.50.3 at `D:\flutter`.
+  - Material comes from `package:material_ui/material_ui.dart` (the `flutter/material.dart` import is deprecated).
+  - `ApiClient`: server address typed on the login screen (`192.168.x.x:5000`, normalised), JWT refresh once on
+    `TOKEN_EXPIRED`, clear NETWORK_ERROR text; tokens in `flutter_secure_storage`. Photos uploaded byte-for-byte
+    (`image_picker`, no resize) so EXIF reaches the authenticity checks.
+  - Worker: big-button home, project → area → stage → photo → send, My photos, My payments. Engineer/PM/Admin tabs:
+    Projects, To review (approve/reject, optional stage update pre-filled from the AI, "verified" only PM/Admin),
+    AI verification (previous + current → poll analysis 3 s, worker hint after 60 s). PM/Admin can clear/reject a
+    suspicious photo in the authenticity card.
+  - Android: `usesCleartextTraffic=true` (laptop backend has no HTTPS); backend must run `flask run --host 0.0.0.0`.
+  - Tests: `test/fake_backend.dart` replays real reply shapes; tall test screen (`tall(tester)`).
 
 ## Layout
 ```
@@ -185,7 +197,7 @@ backend/   app/ (__init__ create_app, config, extensions, errors, cli, models/, 
            migrations/ (Alembic), tests/ (pytest), wsgi.py, .flaskenv
 ai/        vastunetra_ai/ package (implemented from Module 4); requirements.txt installed separately
 frontend/  src/ (api/, context/, components/, pages/, utils/, test/)
-mobile/    React Native later
+mobile/    Flutter app: lib/api (ApiClient, VastuApi), lib/screens, lib/ui, test/ (fake backend)
 docs/      API.md, ARCHITECTURE.md, SETUP.md
 uploads/   local image storage (git-ignored)
 ```
@@ -217,6 +229,7 @@ cd ..\frontend; npm run dev
 cd backend;  python -m pytest          # backend
 cd frontend; npm test                  # frontend
 cd ai;       python -m pytest          # AI pipeline (real-model tests skip if models not downloaded)
+cd mobile;   D:\flutter\bin\flutter.bat test   # mobile app
 
 # AI (Module 4) one-time: CPU torch, AI libs, package, models (~1 GB)
 pip install torch --index-url https://download.pytorch.org/whl/cpu
@@ -252,4 +265,6 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 - Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. Real-photo test (14 Dec 2026, 5 demo photos × 6 edits): clone 5/5, reuse 5/5, Photoshop tag noticed, **splice
   and low-quality patch 0/5**, stripped EXIF → Authentic; AI detector 0.00 on all, **not tested on AI images**.
   Results in `docs/AI_PIPELINE.md` (Module 5 §5) and `docs/DEMO.md` Q17b.
-- Next: faculty demo; afterwards the mobile app (plan in `mobile/PLAN.md`) – plan first, wait for approval.
+- Mobile (Flutter) built: 20 tests (`flutter test`), `flutter analyze` clean. Flutter SDK at `D:\flutter` (not on PATH).
+  Android Studio / SDK not installed yet → no APK built; web build checked against the real backend.
+- Next: faculty demo; mobile offline queue later – plan first, wait for approval.

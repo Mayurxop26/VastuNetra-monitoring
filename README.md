@@ -19,7 +19,7 @@ stage status is updated. All AI runs locally on the CPU with free, pretrained mo
 | – | Home dashboard per role | ✅ (demo phase, extended in Module 8) |
 | 7 | Finance (budgets, expenses with receipts, approvals, vendors, labour payments, budget vs actual, spend vs progress) | ✅ |
 | 8 | Dashboards, analytics (charts), PDF reports, CSV/Excel export, UI pass, demo seed | ✅ |
-| – | React Native app | Plan only: [mobile/PLAN.md](mobile/PLAN.md) |
+| – | Mobile app (Flutter, Android) | ✅ Worker upload, Engineer review, AI verification – [mobile/README.md](mobile/README.md) |
 
 Docs: [demo script + viva questions](docs/DEMO.md) · [AI pipeline](docs/AI_PIPELINE.md) ·
 [workflow](docs/WORKFLOW.md) · [finance](docs/FINANCE.md) · [API](docs/API.md) · [architecture](docs/ARCHITECTURE.md) · [full setup](docs/SETUP.md)

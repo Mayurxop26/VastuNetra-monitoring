@@ -114,10 +114,18 @@ As the PM: menu **Reports**.
 Project → **Progress** tab (formulas), **Schedule** tab (RCC overdue, plastering late start), area **Timeline**,
 **Audit** tab (every step with who and when). Narrow the browser window: the layout switches to the phone view.
 
+### 10. Mobile app (optional) – 2 min
+Phone and laptop on the same Wi-Fi; backend started with `flask run --host 0.0.0.0` (see `mobile/README.md`).
+- Log in on the phone as the **demo Worker** → three big buttons → **Take photo** → area → stage → camera → **Send**.
+  Show that the photo appears in the website's *To Review* list straight away (same backend, same database).
+- Log in as the **demo Engineer** → *To review* → open the Kitchen walls pair: before/after slider, **55 %** with
+  "Requires manual verification", authenticity reasons; approve is blocked while the PM authenticity check is pending.
+- *AI verification* tab: previous + current photo → the real AI result on the phone.
+
 ### Closing line
 "All eight modules are complete and tested – 385 automated tests across backend, frontend and AI. Every AI
 number carries a confidence score, nothing low-confidence is shown without 'Requires manual verification', and only
-people change the official progress. Next would be the mobile app (planned in `mobile/PLAN.md`) and measuring
+people change the official progress. Next would be the offline upload queue for the mobile app and measuring
 accuracy on labelled Indian site photos."
 
 ---
@@ -302,7 +310,7 @@ authenticity decision, approval and stage change is logged with the user (or "Sy
 - Confidence calibration.
 - Several photos per area per visit.
 - Per-wall stage detection.
-- The React Native app for workers and engineers (`mobile/PLAN.md`), with an offline upload queue.
+- An offline upload queue and push notifications for the Flutter app (`mobile/`).
 - Reversal entries for approved expenses; PDF fonts with the ₹ sign.
 
 **Q25. How did you test it?**
@@ -319,7 +327,7 @@ authenticity decision, approval and stage change is logged with the user (or "Sy
 **Q26. Explain the architecture.**
 Three layers in the backend: blueprints (HTTP, JWT, role checks) → services (business rules) → SQLAlchemy models,
 with marshmallow schemas for validation. The AI runs in a separate worker process fed by a database job queue, so
-uploads stay fast. The React app talks only to the JSON API; the planned mobile app reuses the same API. Diagram:
+uploads stay fast. The React app talks only to the JSON API; the Flutter mobile app reuses the same API. Diagram:
 `docs/ARCHITECTURE.md`.
 
 **Q27. How does login and role-based access work?**
