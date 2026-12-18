@@ -189,6 +189,10 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     AI verification (previous + current → poll analysis 3 s, worker hint after 60 s). PM/Admin can clear/reject a
     suspicious photo in the authenticity card.
   - Android: `usesCleartextTraffic=true` (laptop backend has no HTTPS); backend must run `flask run --host 0.0.0.0`.
+  - `android/gradle.properties`: `kotlin.incremental=false` (project on D:, pub cache on C: → "Could not close
+    incremental caches"). First APK build ≈ 18 min (NDK/SDK downloads), later ≈ 9 min; APK ≈ 50 MB.
+  - Web build: tokens in `shared_preferences` (secure storage needs HTTPS); `mobile/tool/serve_web.py` serves
+    `build/web` on the Wi-Fi (port 5181) and forwards `/api` to 127.0.0.1:5000 for "Add to Home screen".
   - Tests: `test/fake_backend.dart` replays real reply shapes; tall test screen (`tall(tester)`).
 
 ## Layout

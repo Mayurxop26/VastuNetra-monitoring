@@ -1,11 +1,11 @@
 {
-    "name": "vastunetra_mobile",
-    "short_name": "vastunetra_mobile",
+    "name": "VastuNetra",
+    "short_name": "VastuNetra",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "VastuNetra site progress app",
+    "background_color": "#1E2530",
+    "theme_color": "#1E2530",
+    "description": "VastuNetra \u2013 construction progress monitoring and verification",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

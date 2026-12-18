@@ -12,9 +12,29 @@ Rules kept from the website:
 - Low-confidence AI results show **"Requires manual verification"**; the AI never changes a stage by itself.
 - Photos are uploaded **byte-for-byte as taken** (no resizing), so EXIF reaches the authenticity checks.
 - Reject needs a note; "Verified" is offered only to PM/Admin; Workers see only their own photos.
-- Tokens are kept in the phone's secure storage (Android Keystore).
+- Tokens are kept in the phone's secure storage (Android Keystore); the web version uses browser storage, like the website.
 
-## Run it on your Android phone
+## Quickest: open it on the phone's home screen (no Android Studio)
+1. Build the web version once (after code changes, build again):
+   ```powershell
+   cd "D:\Vastunetra project\mobile"; D:\flutter\bin\flutter.bat build web --no-web-resources-cdn
+   ```
+2. With the backend running (`flask run`, no `--host` needed), start the Wi-Fi server from the project root:
+   ```powershell
+   cd "D:\Vastunetra project"; .\.venv\Scripts\python.exe mobile\tool\serve_web.py
+   ```
+   It prints the phone address, e.g. `http://192.168.1.5:5181`. It serves the app and forwards `/api` to the
+   backend, so no CORS change is needed.
+3. Windows Firewall must let the phone in. If the Wi-Fi is set to **Public**, switch it to **Private**
+   (Settings → Network & internet → Wi-Fi → your network → Private network) and allow port 5181 once in an
+   **administrator** PowerShell:
+   ```powershell
+   New-NetFirewallRule -DisplayName "VastuNetra mobile app (5181)" -Direction Inbound -Protocol TCP -LocalPort 5181 -Action Allow -Profile Private
+   ```
+4. On the phone (same Wi-Fi) open that address in **Chrome** → ⋮ menu → **Add to Home screen**. The server
+   address is filled in; log in as usual. In this version "Take photo" opens the phone's picker (choose Camera).
+
+## Run it on your Android phone (installed app)
 
 You need: Flutter (installed at `D:\flutter`), **Android Studio** (for the Android SDK), a USB cable, and the
 phone and laptop on the **same Wi-Fi** (a mobile hotspot works).

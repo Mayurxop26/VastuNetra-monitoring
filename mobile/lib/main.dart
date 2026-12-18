@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/api_client.dart';
 import 'api/vastu_api.dart';
@@ -23,9 +25,29 @@ class SecureTokenStore implements TokenStore {
       value == null ? _storage.delete(key: key) : _storage.write(key: key, value: value);
 }
 
+/// Web build: browser storage (localStorage), like the website. Secure storage needs HTTPS,
+/// and the phone opens the app from the laptop over plain http on the Wi-Fi.
+class BrowserTokenStore implements TokenStore {
+  const BrowserTokenStore();
+
+  @override
+  Future<String?> read(String key) async => (await SharedPreferences.getInstance()).getString(key);
+
+  @override
+  Future<void> write(String key, String? value) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (value == null) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, value);
+    }
+  }
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final session = Session(VastuApi(ApiClient(store: const SecureTokenStore())));
+  final TokenStore store = kIsWeb ? const BrowserTokenStore() : const SecureTokenStore();
+  final session = Session(VastuApi(ApiClient(store: store)));
   runApp(VastuNetraApp(session: session));
   session.restore();
 }

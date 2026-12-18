@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
@@ -26,7 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    _server.text = widget.session.api.client.server ?? '';
+    // In the browser the app is served next to the API, so its own address is the server address.
+    _server.text = widget.session.api.client.server ?? (kIsWeb ? Uri.base.origin : '');
   }
 
   @override
