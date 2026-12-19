@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed to talk to the VastuNetra backend (Flutter only adds it to debug builds). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="VastuNetra"
         android:usesCleartextTraffic="true"
