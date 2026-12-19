@@ -79,13 +79,13 @@ class StageStrata extends StatelessWidget {
           if (showCaption) ...[
             const SizedBox(height: 6),
             current.isEmpty
-                ? const Text('All stages done', style: TextStyle(fontSize: 13, color: VN.muted))
+                ? Text('All stages done', style: TextStyle(fontSize: 13, color: VN.muted))
                 : Row(children: [
                     Container(width: 9, height: 9, color: VN.stage(current['stage'] as String?)),
                     const SizedBox(width: 6),
                     Text('${current['label'] ?? current['stage']}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    Text('  ${_statusWords[current['status']] ?? ''}', style: const TextStyle(fontSize: 13, color: VN.muted)),
+                    Text('  ${_statusWords[current['status']] ?? ''}', style: TextStyle(fontSize: 13, color: VN.muted)),
                   ]),
           ],
         ]),
@@ -167,7 +167,7 @@ class _Reading extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
       keyMark,
       const SizedBox(width: 5),
-      Text(label, style: const TextStyle(fontSize: 13, color: VN.muted)),
+      Text(label, style: TextStyle(fontSize: 13, color: VN.muted)),
       const SizedBox(width: 5),
       Text(LevelLine.pctText(value), style: VN.figure(15)),
     ]);

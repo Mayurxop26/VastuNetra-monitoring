@@ -49,7 +49,7 @@ class _ReviewInboxScreenState extends State<ReviewInboxScreen> {
       child: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('To review', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(_items == null ? ' ' : '${_items!.length} ${_items!.length == 1 ? 'photo' : 'photos'} waiting', style: const TextStyle(color: VN.muted)),
+        Text(_items == null ? ' ' : '${_items!.length} ${_items!.length == 1 ? 'photo' : 'photos'} waiting', style: TextStyle(color: VN.muted)),
         const SizedBox(height: 12),
         if (_error != null) ErrorBox(_error!, onRetry: _load),
         if (_items == null && _error == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
@@ -104,8 +104,8 @@ class _InboxRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(image['area_name'] as String? ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 Text('${(item['project'] as Json)['name']} · ${shortDateTime(image['uploaded_at'] as String?)}',
-                    style: const TextStyle(color: VN.muted, fontSize: 13)),
-                Text('by ${(image['uploaded_by'] as Json?)?['name'] ?? '–'}', style: const TextStyle(color: VN.muted, fontSize: 13)),
+                    style: TextStyle(color: VN.muted, fontSize: 13)),
+                Text('by ${(image['uploaded_by'] as Json?)?['name'] ?? '–'}', style: TextStyle(color: VN.muted, fontSize: 13)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   if (suggestion?['available'] == true)

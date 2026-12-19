@@ -273,7 +273,8 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs)
-  → `5cc0f1cd176b` (budget_lines, vendors, finance_transactions, labour_payments, finance notification kinds).
+  → `5cc0f1cd176b` (budget_lines, vendors, finance_transactions, labour_payments, finance notification kinds)
+  → `a4f1c2d3e5b6` (users.theme).
   Autogenerate misses CHECK constraints – add them by hand.
   Note: Alembic autogenerate writes `Text()` for JSONB columns – change it to `sa.Text()`.
 - Python 3.12 venv at `.venv`. PostgreSQL is **not yet installed** on the dev machine; tests use SQLite.
@@ -285,4 +286,13 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
   Results in `docs/AI_PIPELINE.md` (Module 5 §5) and `docs/DEMO.md` Q17b.
 - Mobile (Flutter) built: 22 tests (`flutter test`), `flutter analyze` clean. Flutter SDK at `D:\flutter` (not on PATH).
   Android Studio / SDK not installed yet → no APK built; web build checked against the real backend.
+- **Dark / light mode** (PLAN_V2 feature A): `users.theme` (`system`|`light`|`dark`, migration `a4f1c2d3e5b6`),
+  `PATCH /api/auth/me/preferences`. Website: `:root[data-theme="dark"]` token set in `styles.css`,
+  `utils/theme.js` (localStorage `vn_theme` for first paint, `system` follows `prefers-color-scheme`),
+  `components/ThemeSwitch.jsx` (Light/Dark/Auto in the sidebar; Workers get one big toggle), charts use CSS vars.
+  App: `VNPalette.light/dark` in `ui/theme.dart`, `VN.*` colours are getters switched by `VN.useDark()`; `VN.night`
+  stays dark in both modes (login band, Worker header); `MaterialApp` rebuilt with `ValueKey(dark)`;
+  `Session.setTheme` (saved on the phone + account; kept on the phone if saving fails).
+- Tests: 262 backend, 116 frontend, 25 mobile.
+- `docs/PLAN_V2.md`: languages, vendor types and the AI assistant are planned, **not approved** – wait for the user.
 - Next: faculty demo; mobile offline queue later – plan first, wait for approval.

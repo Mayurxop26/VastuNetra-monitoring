@@ -102,12 +102,12 @@ class _PhotoRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(image['area_name'] as String? ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               Text('${image['stage_label']} · ${shortDateTime(image['uploaded_at'] as String?)}',
-                  style: const TextStyle(color: VN.muted, fontSize: 13)),
+                  style: TextStyle(color: VN.muted, fontSize: 13)),
               const SizedBox(height: 8),
               Pill(stepShortLabel(step), tone: stepTone(step)),
               if (step == 'rejected' && note != null) ...[
                 const SizedBox(height: 6),
-                Text('Reason: $note', style: const TextStyle(color: VN.badFg, fontSize: 14)),
+                Text('Reason: $note', style: TextStyle(color: VN.badFg, fontSize: 14)),
               ],
             ]),
           ),

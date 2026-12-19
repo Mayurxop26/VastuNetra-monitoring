@@ -156,7 +156,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     [_area!['name'], if (_stage != null && _step.index > _Step.stage.index) _stage!['label']].join(' · '),
-                    style: const TextStyle(color: VN.muted, fontSize: 15),
+                    style: TextStyle(color: VN.muted, fontSize: 15),
                   ),
                 ),
               const SizedBox(height: 16),
@@ -208,7 +208,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
       itemCount: items.length,
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) => Material(
-        color: Colors.white,
+        color: VN.panel,
         borderRadius: BorderRadius.circular(VN.r2),
         child: InkWell(
           borderRadius: BorderRadius.circular(VN.r2),
@@ -224,11 +224,11 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(VN.r1)),
-                child: Text('${i + 1}', style: const TextStyle(color: VN.warnFg, fontWeight: FontWeight.w700)),
+                child: Text('${i + 1}', style: TextStyle(color: VN.warnFg, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 14),
               Expanded(child: Text(label(items[i]), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-              const Icon(Icons.chevron_right, color: VN.muted),
+              Icon(Icons.chevron_right, color: VN.muted),
             ]),
           ),
         ),
@@ -252,7 +252,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
           label: const Text('Choose from gallery'),
         ),
         const SizedBox(height: 16),
-        const Text('Stand where the last photo of this area was taken, so the AI can compare them.',
+        Text('Stand where the last photo of this area was taken, so the AI can compare them.',
             style: TextStyle(color: VN.muted, fontSize: 15)),
       ]);
     }
@@ -289,8 +289,8 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
         child: Container(
           width: 96,
           height: 96,
-          decoration: const BoxDecoration(color: VN.okBg, shape: BoxShape.circle),
-          child: const Icon(Icons.check, size: 52, color: VN.okFg),
+          decoration: BoxDecoration(color: VN.okBg, shape: BoxShape.circle),
+          child: Icon(Icons.check, size: 52, color: VN.okFg),
         ),
       ),
       const SizedBox(height: 16),
@@ -299,7 +299,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
             ? 'The AI compares it with the last approved photo now. Your engineer will review it.'
             : 'Your engineer will review it. ${r['comparison_reason'] ?? ''}',
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 16, color: VN.muted, height: 1.4),
+        style: TextStyle(fontSize: 16, color: VN.muted, height: 1.4),
       ),
       if (warnings.isNotEmpty) ...[
         const SizedBox(height: 16),
@@ -307,8 +307,8 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(VN.r1)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Please note', style: TextStyle(color: VN.warnFg, fontWeight: FontWeight.w700)),
-            for (final w in warnings) Text('• $w', style: const TextStyle(color: VN.warnFg)),
+            Text('Please note', style: TextStyle(color: VN.warnFg, fontWeight: FontWeight.w700)),
+            for (final w in warnings) Text('• $w', style: TextStyle(color: VN.warnFg)),
           ]),
         ),
       ],

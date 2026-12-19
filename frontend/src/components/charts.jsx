@@ -5,22 +5,22 @@ import {
 import { formatMoney } from "../utils/format";
 
 export const CHART_COLORS = {
-  verified: "#1b2326",
-  reported: "#8a9396",
-  ai: "#2652c0",
-  notStarted: "#dcddd7",
-  inProgress: "#dba42c",
-  completed: "#5d6c72",
-  budget: "#cfd0c9",
-  spent: "#1b2326",
-  pending: "#dba42c",
-  danger: "#a3342a",
+  verified: "var(--ink)",
+  reported: "var(--chart-reported)",
+  ai: "var(--chalk)",
+  notStarted: "var(--chart-empty)",
+  inProgress: "var(--st-painting)",
+  completed: "var(--st-rcc_structure)",
+  budget: "var(--chart-budget)",
+  spent: "var(--ink)",
+  pending: "var(--st-painting)",
+  danger: "var(--danger)",
 };
-const CATEGORY_COLORS = ["#1b2326", "#b0513a", "#678c85", "#9a7653", "#5d6c72", "#a2a39b"];
-const VERDICT_COLORS = { authentic: "#2b6a4b", suspicious: "#875a00", likely_manipulated: "#a3342a", inconclusive: "#a2a39b" };
+const CATEGORY_COLORS = ["var(--ink)", "var(--st-brickwork)", "var(--st-flooring)", "var(--st-excavation)", "var(--st-rcc_structure)", "var(--st-foundation)"];
+const VERDICT_COLORS = { authentic: "var(--ok)", suspicious: "var(--warn)", likely_manipulated: "var(--danger)", inconclusive: "var(--st-foundation)" };
 const VERDICT_LABELS = { authentic: "Authentic", suspicious: "Suspicious", likely_manipulated: "Likely manipulated", inconclusive: "Inconclusive" };
 
-const axis = { fontSize: 12, fill: "#5b6466" };
+const axis = { fontSize: 12, fill: "var(--muted)" };
 const lakh = (v) => {
   const n = Number(v);
   if (Math.abs(n) >= 1e7) return `₹${(n / 1e7).toFixed(1)} Cr`;
@@ -54,7 +54,7 @@ export function ProgressOverTimeChart({ history }) {
     <ChartCard title="Progress over time" note={note}
                empty={data.length === 0 ? (history?.empty_reason || "No progress recorded yet.") : null}>
       <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: -8 }}>
-        <CartesianGrid stroke="#e2e3de" />
+        <CartesianGrid stroke="var(--rule)" />
         <XAxis dataKey="date" tickFormatter={shortDate} tick={axis} />
         <YAxis domain={[0, 100]} unit="%" tick={axis} />
         <Tooltip labelFormatter={shortDate} formatter={(v) => (v == null ? "no data" : `${v}%`)} />
@@ -73,7 +73,7 @@ export function StageCompletionChart({ stages }) {
     <ChartCard title="Stage completion across areas" empty={anyAreas ? null : "No site areas yet."}
                note="Number of areas in each status, per construction stage.">
       <BarChart data={stages} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
-        <CartesianGrid stroke="#e2e3de" vertical={false} />
+        <CartesianGrid stroke="var(--rule)" vertical={false} />
         <XAxis dataKey="label" tick={axis} interval={0} angle={-25} textAnchor="end" height={60} />
         <YAxis allowDecimals={false} tick={axis} />
         <Tooltip />
@@ -97,7 +97,7 @@ export function BudgetVsActualChart({ rows, title = "Budget vs actual", leaveOut
   return (
     <ChartCard title={title} empty={data.length === 0 ? "No budget or expenses yet." : null} note={note}>
       <BarChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-        <CartesianGrid stroke="#e2e3de" vertical={false} />
+        <CartesianGrid stroke="var(--rule)" vertical={false} />
         <XAxis dataKey="label" tick={axis} interval={0} angle={-20} textAnchor="end" height={56} />
         <YAxis tickFormatter={lakh} tick={axis} />
         <Tooltip formatter={(v) => formatMoney(v)} />
@@ -128,7 +128,7 @@ export function ExpenseBreakdownChart({ byCategory, byMonth }) {
       </ChartCard>
       <ChartCard title="Spending by month" empty={months.length === 0 ? "No approved expenses yet." : null}>
         <BarChart data={months} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke="#e2e3de" vertical={false} />
+          <CartesianGrid stroke="var(--rule)" vertical={false} />
           <XAxis dataKey="month" tick={axis} />
           <YAxis tickFormatter={lakh} tick={axis} />
           <Tooltip formatter={(v) => formatMoney(v)} />
@@ -147,7 +147,7 @@ export function AuthenticityChart({ data }) {
     <ChartCard title="Photo authenticity results" note={note}
                empty={!data || data.checked === 0 ? "No photo has been checked yet (the AI worker runs the checks)." : null}>
       <BarChart data={rows} layout="vertical" margin={{ top: 8, right: 16, bottom: 0, left: 40 }}>
-        <CartesianGrid stroke="#e2e3de" horizontal={false} />
+        <CartesianGrid stroke="var(--rule)" horizontal={false} />
         <XAxis type="number" allowDecimals={false} tick={axis} />
         <YAxis type="category" dataKey="label" tick={axis} width={110} />
         <Tooltip />

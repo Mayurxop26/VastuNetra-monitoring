@@ -42,6 +42,9 @@ class FakeBackend {
     return http.Response(jsonEncode({'error': {'code': 'NOT_FOUND', 'message': 'No fake for $key'}}), 404);
   });
 
+  http.Response reply(Object body, {int status = 200}) =>
+      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
+
   int count(String route) => calls.where((c) => '${c.method} ${c.url.path}' == route).length;
 }
 

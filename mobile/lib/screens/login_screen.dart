@@ -82,7 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           // dark band with the stage layers: what VastuNetra checks
           Container(
-            color: VN.ink,
+            color: VN.night,
             padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 24, 24, 26),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [
@@ -162,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ]),
               ),
               const SizedBox(height: 16),
-              const Text('New workers register on the website; the Admin assigns roles.',
+              Text('New workers register on the website; the Admin assigns roles.',
                   textAlign: TextAlign.center, style: TextStyle(color: VN.muted, fontSize: 13)),
             ]),
           ),

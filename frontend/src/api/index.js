@@ -4,6 +4,7 @@ export const authApi = {
   register: (data) => api.post("/auth/register", data).then((r) => r.data),
   login: (email, password) => api.post("/auth/login", { email, password }).then((r) => r.data),
   me: () => api.get("/auth/me").then((r) => r.data.user),
+  setPreferences: (prefs) => api.patch("/auth/me/preferences", prefs).then((r) => r.data.user),
   logout: () => api.post("/auth/logout", { refresh_token: tokenStore.getRefresh() }),
 };
 

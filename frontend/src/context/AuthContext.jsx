@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { authApi } from "../api";
 import { ACCESS_KEY, tokenStore } from "../api/client";
+import { applyTheme, storedTheme } from "../utils/theme";
 
 const AuthContext = createContext(null);
 
@@ -48,6 +49,23 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  // The account's colour theme wins over this device's last choice once someone is logged in.
+  useEffect(() => {
+    if (user?.theme) applyTheme(user.theme);
+  }, [user?.theme]);
+
+  /** Switch at once, then save on the account; if saving fails the device still keeps the choice. */
+  const setTheme = useCallback(async (theme) => {
+    applyTheme(theme);
+    setUser((u) => (u ? { ...u, theme } : u));
+    try {
+      const saved = await authApi.setPreferences({ theme });
+      setUser(saved);
+    } catch {
+      /* offline or old backend: the choice stays on this device */
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authApi.logout();
@@ -58,7 +76,10 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(
+    () => ({ user, loading, login, logout, setTheme, theme: user?.theme || storedTheme() }),
+    [user, loading, login, logout, setTheme],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

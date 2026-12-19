@@ -146,6 +146,9 @@ class ApiClient {
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) => _send(
       () => _http.post(_uri(path), headers: _headers(json: true), body: jsonEncode(body ?? const {})));
 
+  Future<dynamic> patch(String path, Map<String, dynamic> body) =>
+      _send(() => _http.patch(_uri(path), headers: _headers(json: true), body: jsonEncode(body)));
+
   /// Protected image files (photos, heatmaps) need the auth header, like the website's AuthImage.
   Future<Uint8List> bytes(String path) async {
     final response = await _withRefresh(() => _http.get(_uri(path), headers: _headers()));

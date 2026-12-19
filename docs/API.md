@@ -78,6 +78,7 @@ All 89 routes (prefix `/api`). Generated from the Flask URL map; details follow 
 | `/auth/login` | POST | 1 Auth |
 | `/auth/logout` | POST | 1 Auth |
 | `/auth/me` | GET | 1 Auth |
+| `/auth/me/preferences` | PATCH | 1 Auth |
 | `/auth/refresh` | POST | 1 Auth |
 | `/auth/register` | POST | 1 Auth |
 | `/authenticity/reports/<int:report_id>` | GET | 5 Authenticity |
@@ -190,7 +191,13 @@ Header: access token. Optional body `{"refresh_token": "..."}` to revoke the ref
 `200 {"message": "Logged out."}`. The revoked tokens then return `401 TOKEN_REVOKED`.
 
 ### `GET /auth/me`
-Any logged-in user. `200 {"user": {...}}`.
+Any logged-in user. `200 {"user": {...}}`. Every user object also has `theme`: `"system"` (follow the device),
+`"light"` or `"dark"`; new accounts start on `"system"`.
+
+### `PATCH /auth/me/preferences`
+Any logged-in user, own account only. Body `{"theme": "system" | "light" | "dark"}`; other fields are ignored.
+`200 {"user": {...}}`. Unknown or missing theme → `422 VALIDATION_ERROR` with `details.theme`. The website and the
+mobile app both read this value, so a choice on one shows on the other after the next login or reload.
 
 ---
 

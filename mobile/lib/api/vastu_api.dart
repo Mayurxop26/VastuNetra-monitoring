@@ -12,6 +12,9 @@ class VastuApi {
   Future<Json> login(String email, String password) async =>
       await client.post('/auth/login', {'email': email, 'password': password}) as Json;
   Future<Json> me() async => (await client.get('/auth/me') as Json)['user'] as Json;
+  /// Own display settings (colour theme), shared with the website.
+  Future<Json> setPreferences(Json prefs) async =>
+      (await client.patch('/auth/me/preferences', prefs) as Json)['user'] as Json;
   Future<void> logout(String? refreshToken) async =>
       client.post('/auth/logout', {'refresh_token': refreshToken});
 

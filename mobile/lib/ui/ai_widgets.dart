@@ -66,7 +66,7 @@ class _CompareViewState extends State<CompareView> {
                           width: 40,
                           height: 40,
                           decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                          child: const Icon(Icons.swap_horiz, color: VN.ink),
+                          child: const Icon(Icons.swap_horiz, color: VN.night),
                         ),
                       ),
                       const Positioned(left: 10, top: 10, child: _Tag('Previous')),
@@ -77,7 +77,7 @@ class _CompareViewState extends State<CompareView> {
         ),
       ),
       if (!_heatmap)
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 6),
           child: Text('Drag across the photo to compare.', style: TextStyle(color: VN.muted, fontSize: 13)),
         ),
@@ -105,7 +105,7 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: VN.ink.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(VN.r1)),
+        decoration: BoxDecoration(color: VN.night.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(VN.r1)),
         child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
       );
 }
@@ -138,7 +138,7 @@ class AnalysisSummary extends StatelessWidget {
         ),
       ]),
       if (result['previous_detected_stage_label'] != null)
-        Text('Previous photo: ${result['previous_detected_stage_label']}', style: const TextStyle(color: VN.muted)),
+        Text('Previous photo: ${result['previous_detected_stage_label']}', style: TextStyle(color: VN.muted)),
       const SizedBox(height: 14),
       ConfidenceMeter(confidence: confidence, threshold: threshold, needsReview: needsReview),
       const SizedBox(height: 14),
@@ -152,7 +152,7 @@ class AnalysisSummary extends StatelessWidget {
         for (final n in [...warnings, ...notes].take(4))
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text('• $n', style: const TextStyle(color: VN.muted, fontSize: 13)),
+            child: Text('• $n', style: TextStyle(color: VN.muted, fontSize: 13)),
           ),
       ],
     ]);
@@ -168,9 +168,9 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: const BoxDecoration(border: Border(left: BorderSide(color: VN.ink, width: 2))),
+        decoration: BoxDecoration(border: Border(left: BorderSide(color: VN.ink, width: 2))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(color: VN.muted, fontSize: 13)),
+          Text(label, style: TextStyle(color: VN.muted, fontSize: 13)),
           const SizedBox(height: 2),
           Text(value, style: VN.figure(26)),
         ]),
@@ -264,7 +264,7 @@ class _AuthenticityCardState extends State<AuthenticityCard> {
       ]);
     } else if (report == null) {
       body = Text(status == 'failed' ? 'The check failed. Ask a PM to run it again.' : 'Not checked yet.',
-          style: const TextStyle(color: VN.muted));
+          style: TextStyle(color: VN.muted));
     } else {
       final fired = (report['signals'] as List? ?? const [])
           .cast<Json>()
@@ -273,19 +273,19 @@ class _AuthenticityCardState extends State<AuthenticityCard> {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           Pill(report['verdict_label'] as String? ?? '–', tone: verdictTone(report['verdict'] as String?), icon: Icons.verified_user_outlined),
-          if (report['score'] != null) Text('score ${pct(report['score'] as num)}', style: const TextStyle(color: VN.muted, fontSize: 13)),
+          if (report['score'] != null) Text('score ${pct(report['score'] as num)}', style: TextStyle(color: VN.muted, fontSize: 13)),
         ]),
         if (report['needs_review'] == true) ...[
           const SizedBox(height: 6),
-          Text(report['message'] as String? ?? lowConfidenceMessage, style: const TextStyle(color: VN.warnFg, fontWeight: FontWeight.w600)),
+          Text(report['message'] as String? ?? lowConfidenceMessage, style: TextStyle(color: VN.warnFg, fontWeight: FontWeight.w600)),
         ],
         if (fired.isEmpty)
-          const Padding(padding: EdgeInsets.only(top: 8), child: Text('No warning signs found.', style: TextStyle(color: VN.okFg))),
+          Padding(padding: EdgeInsets.only(top: 8), child: Text('No warning signs found.', style: TextStyle(color: VN.okFg))),
         for (final s in fired)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.warning_amber_rounded, size: 18, color: VN.warnFg),
+              Icon(Icons.warning_amber_rounded, size: 18, color: VN.warnFg),
               const SizedBox(width: 8),
               Expanded(
                 child: Text.rich(TextSpan(children: [
@@ -323,7 +323,7 @@ class _AuthenticityCardState extends State<AuthenticityCard> {
             ),
           ]),
         ] else if (report['review_status'] == 'pending')
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text('Waiting for an Admin or Project Manager to check this photo.', style: TextStyle(color: VN.muted)),
           )

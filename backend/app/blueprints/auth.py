@@ -1,7 +1,8 @@
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, current_user, get_jwt, jwt_required
 
-from ..schemas.auth import LoginSchema, LogoutSchema, RegisterSchema
+from ..extensions import db
+from ..schemas.auth import LoginSchema, LogoutSchema, PreferencesSchema, RegisterSchema
 from ..services import auth_service
 from ..utils.request import load_json
 
@@ -41,4 +42,14 @@ def logout():
 @bp.get("/me")
 @jwt_required()
 def me():
+    return jsonify({"user": current_user.to_dict()})
+
+
+@bp.patch("/me/preferences")
+@jwt_required()
+def update_preferences():
+    """Own display settings only (colour theme), so the website and the app look the same."""
+    data = load_json(PreferencesSchema())
+    current_user.theme = data["theme"]
+    db.session.commit()
     return jsonify({"user": current_user.to_dict()})

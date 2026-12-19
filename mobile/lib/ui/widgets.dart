@@ -108,7 +108,7 @@ class ConfidenceMeter extends StatelessWidget {
         ]);
       }),
       const SizedBox(height: 4),
-      Text('Manual check below ${pct(threshold)}', style: const TextStyle(fontSize: 12, color: VN.muted)),
+      Text('Manual check below ${pct(threshold)}', style: TextStyle(fontSize: 12, color: VN.muted)),
       if (needsReview) ...[
         const SizedBox(height: 8),
         const Pill(lowConfidenceMessage, tone: Tone.warn, icon: Icons.visibility_outlined),
@@ -129,9 +129,9 @@ class ErrorBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: VN.badBg, borderRadius: BorderRadius.circular(VN.r1)),
       child: Row(children: [
-        const Icon(Icons.error_outline, color: VN.badFg),
+        Icon(Icons.error_outline, color: VN.badFg),
         const SizedBox(width: 10),
-        Expanded(child: Text(message, style: const TextStyle(color: VN.badFg, fontSize: 14))),
+        Expanded(child: Text(message, style: TextStyle(color: VN.badFg, fontSize: 14))),
         if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Try again')),
       ]),
     );
@@ -154,7 +154,7 @@ class EmptyState extends StatelessWidget {
         const SizedBox(height: 12),
         Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
         const SizedBox(height: 6),
-        Text(text, style: const TextStyle(color: VN.muted, fontSize: 15), textAlign: TextAlign.center),
+        Text(text, style: TextStyle(color: VN.muted, fontSize: 15), textAlign: TextAlign.center),
       ]),
     );
   }
@@ -215,7 +215,7 @@ class _AuthImageState extends State<AuthImage> {
       color: VN.rail,
       alignment: Alignment.center,
       child: _failed
-          ? const Icon(Icons.broken_image_outlined, color: VN.muted)
+          ? Icon(Icons.broken_image_outlined, color: VN.muted)
           : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
     );
   }

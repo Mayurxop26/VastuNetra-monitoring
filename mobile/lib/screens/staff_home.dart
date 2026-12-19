@@ -45,8 +45,19 @@ class _StaffHomeState extends State<StaffHome> {
           Center(
             child: Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: Text(roleLabels[widget.session.role] ?? '', style: const TextStyle(color: VN.muted, fontSize: 14)),
+              child: Text(roleLabels[widget.session.role] ?? '', style: TextStyle(color: VN.muted, fontSize: 14)),
             ),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Colour theme',
+            icon: Icon(VN.isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+            initialValue: widget.session.theme,
+            onSelected: widget.session.setTheme,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'light', child: Text('Light')),
+              PopupMenuItem(value: 'dark', child: Text('Dark')),
+              PopupMenuItem(value: 'system', child: Text('Same as phone')),
+            ],
           ),
           IconButton(tooltip: 'Log out', onPressed: widget.session.logout, icon: const Icon(Icons.logout)),
         ],
@@ -129,7 +140,7 @@ class _ProjectsTabState extends State<_ProjectsTab> {
         const SizedBox(height: 20),
         const Text('Projects', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        const Text('Verified is signed off by a PM; reported is the site team\'s stage status.',
+        Text('Verified is signed off by a PM; reported is the site team\'s stage status.',
             style: TextStyle(fontSize: 13, color: VN.muted)),
         const SizedBox(height: 12),
         if (_error != null) ErrorBox(_error!, onRetry: _load),
@@ -180,10 +191,10 @@ class _ProjectCardState extends State<_ProjectCard> {
       title: project['name'] as String,
       trailing: delayed > 0 ? Pill('$delayed overdue', tone: Tone.bad) : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${project['location'] ?? ''} · ${project['area_count']} areas', style: const TextStyle(color: VN.muted)),
+        Text('${project['location'] ?? ''} · ${project['area_count']} areas', style: TextStyle(color: VN.muted)),
         const SizedBox(height: 12),
         if (verified == null && reported == null)
-          const Text('No areas yet, so no progress.', style: TextStyle(color: VN.muted))
+          Text('No areas yet, so no progress.', style: TextStyle(color: VN.muted))
         else
           LevelLine(verified: verified, reported: reported),
         for (final a in _areas ?? const <Json>[])

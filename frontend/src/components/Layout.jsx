@@ -5,6 +5,7 @@ import { ROLE_LABELS, ROLES, navGroupsFor } from "../utils/roles";
 import { CameraIcon, PhotosIcon, RupeeIcon } from "./icons";
 import { ErrorBoundary } from "./states";
 import { StrataMark } from "./strata";
+import ThemeSwitch from "./ThemeSwitch";
 
 function Brand({ className = "brand" }) {
   return (
@@ -34,6 +35,7 @@ export default function Layout() {
         <header className="worker-bar">
           <Brand className="worker-brand" />
           <span className="worker-name">{user.name}</span>
+          <ThemeSwitch simple />
           <button className="btn btn-light btn-sm" onClick={handleLogout}>Log out</button>
         </header>
         <nav className="worker-nav" aria-label="Worker">
@@ -70,6 +72,7 @@ export default function Layout() {
         <div className="sidebar-user">
           <div className="sidebar-user-name">{user.name}</div>
           <div className="sidebar-role">{ROLE_LABELS[user.role]}</div>
+          <ThemeSwitch />
           <button className="btn btn-light btn-sm" onClick={handleLogout}>Log out</button>
         </div>
       </aside>

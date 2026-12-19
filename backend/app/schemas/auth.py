@@ -2,7 +2,7 @@ import re
 
 from marshmallow import ValidationError, fields, validate, validates
 
-from ..models.user import ROLES
+from ..models.user import ROLES, THEMES
 from . import BaseSchema
 
 PHONE_CHARS_RE = re.compile(r"^\(?\+?[0-9\s().-]+$")
@@ -69,3 +69,9 @@ class RoleUpdateSchema(BaseSchema):
 
 class StatusUpdateSchema(BaseSchema):
     is_active = fields.Boolean(required=True)
+
+
+class PreferencesSchema(BaseSchema):
+    """The logged-in user's own display settings. Send only what changes."""
+
+    theme = fields.String(required=True, validate=validate.OneOf(THEMES))

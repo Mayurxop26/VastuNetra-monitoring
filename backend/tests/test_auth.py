@@ -179,3 +179,42 @@ def test_password_is_hashed_with_bcrypt(make_user):
     assert user.password_hash.startswith("$2")
     assert user.check_password(PASSWORD)
     assert not user.check_password("wrong")
+
+
+# ---------- display preferences (theme) ----------
+
+def test_new_user_theme_follows_system(client):
+    user = client.post("/api/auth/register", json=VALID).get_json()["user"]
+    assert user["theme"] == "system"
+
+
+def test_user_sets_own_theme(client, make_user, headers_for):
+    user = make_user(role="worker")
+    h = headers_for(user)
+    r = client.patch("/api/auth/me/preferences", json={"theme": "dark"}, headers=h)
+    assert r.status_code == 200
+    assert r.get_json()["user"]["theme"] == "dark"
+    # the same choice comes back on the next /me, so the website and the app match
+    assert client.get("/api/auth/me", headers=h).get_json()["user"]["theme"] == "dark"
+    assert client.patch("/api/auth/me/preferences", json={"theme": "light"}, headers=h).get_json()["user"]["theme"] == "light"
+
+
+def test_theme_must_be_known(client, make_user, headers_for):
+    h = headers_for(make_user())
+    r = client.patch("/api/auth/me/preferences", json={"theme": "purple"}, headers=h)
+    assert_error(r, 422)
+    assert "theme" in r.get_json()["error"]["details"]
+    assert_error(client.patch("/api/auth/me/preferences", json={}, headers=h), 422)
+    # other fields are ignored: this endpoint can never change the role
+    r = client.patch("/api/auth/me/preferences", json={"theme": "dark", "role": "admin"}, headers=h)
+    assert r.status_code == 200 and r.get_json()["user"]["role"] == "worker"
+
+
+def test_theme_needs_login(client):
+    assert_error(client.patch("/api/auth/me/preferences", json={"theme": "dark"}), 401, "AUTH_REQUIRED")
+
+
+def test_theme_change_touches_only_own_account(client, make_user, headers_for):
+    a, b = make_user(), make_user()
+    client.patch("/api/auth/me/preferences", json={"theme": "dark"}, headers=headers_for(a))
+    assert client.get("/api/auth/me", headers=headers_for(b)).get_json()["user"]["theme"] == "system"

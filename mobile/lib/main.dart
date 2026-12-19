@@ -52,27 +52,61 @@ void main() {
   session.restore();
 }
 
-class VastuNetraApp extends StatelessWidget {
+class VastuNetraApp extends StatefulWidget {
   const VastuNetraApp({super.key, required this.session});
 
   final Session session;
 
   @override
+  State<VastuNetraApp> createState() => _VastuNetraAppState();
+}
+
+class _VastuNetraAppState extends State<VastuNetraApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// The phone switched between day and night: matters while the theme follows the phone.
+  @override
+  void didChangePlatformBrightness() => setState(() {});
+
+  bool _dark(String theme) => switch (theme) {
+        'dark' => true,
+        'light' => false,
+        _ => WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
+      };
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'VastuNetra',
-      debugShowCheckedModeBanner: false,
-      theme: VN.theme(),
-      home: ListenableBuilder(
-        listenable: session,
-        builder: (context, _) {
-          if (session.restoring) {
-            return const Scaffold(backgroundColor: VN.ink, body: Center(child: CircularProgressIndicator()));
-          }
-          if (session.user == null) return LoginScreen(session: session);
-          return session.isWorker ? WorkerHome(session: session) : StaffHome(session: session);
-        },
-      ),
+    final session = widget.session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final dark = _dark(session.theme);
+        VN.useDark(dark);
+        // The key rebuilds every screen with the new colours when the mode changes.
+        return MaterialApp(
+          key: ValueKey(dark),
+          title: 'VastuNetra',
+          debugShowCheckedModeBanner: false,
+          theme: VN.theme(),
+          home: Builder(builder: (context) {
+            if (session.restoring) {
+              return const Scaffold(backgroundColor: VN.night, body: Center(child: CircularProgressIndicator()));
+            }
+            if (session.user == null) return LoginScreen(session: session);
+            return session.isWorker ? WorkerHome(session: session) : StaffHome(session: session);
+          }),
+        );
+      },
     );
   }
 }

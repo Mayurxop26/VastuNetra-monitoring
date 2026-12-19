@@ -62,14 +62,22 @@ class _WorkerHomeState extends State<WorkerHome> {
       body: Column(children: [
         Container(
           width: double.infinity,
-          color: VN.ink,
+          color: VN.night,
           padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 14, 8, 22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               const StrataMark(size: 26),
               const SizedBox(width: 10),
-              const Text('VastuNetra', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
-              const Spacer(),
+              const Expanded(
+                child: Text('VastuNetra',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              ),
+              IconButton(
+                tooltip: VN.isDark ? 'Light mode' : 'Dark mode',
+                onPressed: () => widget.session.setTheme(VN.isDark ? 'light' : 'dark'),
+                icon: Icon(VN.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined, color: VN.onInkMuted),
+              ),
               TextButton.icon(
                 onPressed: widget.session.logout,
                 icon: const Icon(Icons.logout, size: 18, color: VN.onInkMuted),
@@ -112,7 +120,7 @@ class _WorkerHomeState extends State<WorkerHome> {
                 onTap: () => _open(MyPaymentsScreen(session: widget.session)),
               ),
               const SizedBox(height: 26),
-              const Text('My photos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: VN.ink2)),
+              Text('My photos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: VN.ink2)),
               const SizedBox(height: 10),
               Container(
                 decoration: BoxDecoration(color: VN.panel, border: Border.all(color: VN.line), borderRadius: BorderRadius.circular(VN.r2)),
@@ -146,7 +154,7 @@ class _BigButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = primary ? Colors.white : VN.ink;
+    final fg = primary ? VN.onPrimary : VN.ink;
     return Material(
       color: primary ? VN.ink : VN.panel,
       borderRadius: BorderRadius.circular(VN.r2),
@@ -166,11 +174,11 @@ class _BigButton extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(title, style: TextStyle(fontSize: primary ? 24 : 20, fontWeight: FontWeight.w700, color: fg)),
-                if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 15, color: VN.onInkMuted)),
+                if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 15, color: fg.withValues(alpha: 0.72))),
               ]),
             ),
             if (badge != null) StatusMark(badge!, colour: VN.warnFg, size: 15),
-            if (badge == null) Icon(Icons.chevron_right, color: primary ? VN.onInkMuted : VN.muted),
+            if (badge == null) Icon(Icons.chevron_right, color: primary ? fg.withValues(alpha: 0.72) : VN.muted),
           ]),
         ),
       ),

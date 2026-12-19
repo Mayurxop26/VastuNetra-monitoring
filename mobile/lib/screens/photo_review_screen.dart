@@ -150,7 +150,7 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
                 ai?['state'] == 'queued' || ai?['state'] == 'running'
                     ? 'The AI is still analysing this photo. Pull down to refresh.'
                     : (ai?['reason'] as String? ?? 'No AI analysis for this photo.'),
-                style: const TextStyle(color: VN.muted)),
+                style: TextStyle(color: VN.muted)),
       ),
       const SizedBox(height: 12),
       AuthenticityCard(api: api, imageId: widget.imageId, title: 'Is the photo genuine?', pollEvery: widget.pollEvery ?? const Duration(seconds: 3), onReviewed: _load),
@@ -166,7 +166,7 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
     if (!canReview || !canApprove) {
       return SectionCard(
         title: 'Decision',
-        child: Text(workflow['label'] as String? ?? 'Nothing to decide yet.', style: const TextStyle(color: VN.muted)),
+        child: Text(workflow['label'] as String? ?? 'Nothing to decide yet.', style: TextStyle(color: VN.muted)),
       );
     }
     final stages = (_wf!['stages'] as List? ?? const []).cast<Json>();
@@ -179,7 +179,7 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
         if (suggestion?['available'] == true && suggestion?['explanation'] != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(suggestion!['explanation'] as String, style: const TextStyle(color: VN.muted)),
+            child: Text(suggestion!['explanation'] as String, style: TextStyle(color: VN.muted)),
           ),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
@@ -231,7 +231,7 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
           Expanded(
             child: FilledButton.icon(
               onPressed: _busy ? null : () => _decide(true),
-              style: FilledButton.styleFrom(backgroundColor: VN.ok, foregroundColor: Colors.white),
+              style: FilledButton.styleFrom(backgroundColor: VN.ok, foregroundColor: VN.onPrimary),
               icon: const Icon(Icons.check),
               label: const Text('Approve'),
             ),
@@ -308,9 +308,9 @@ class _StepBox extends StatelessWidget {
         border: Border.all(color: idle ? VN.ruleStrong : colour, width: 1.5),
       ),
       child: done
-          ? const Icon(Icons.check, size: 15, color: Colors.white)
+          ? Icon(Icons.check, size: 15, color: VN.onPrimary)
           : Text('${index + 1}',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: bad ? Colors.white : (idle ? VN.muted : VN.ink))),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: bad ? VN.onPrimary : (idle ? VN.muted : VN.ink))),
     );
   }
 }

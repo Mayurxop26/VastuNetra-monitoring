@@ -184,7 +184,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('AI verification', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
-      const Text('Add a previous and a current photo of the same spot. The AI finds the stage, its confidence and what changed.',
+      Text('Add a previous and a current photo of the same spot. The AI finds the stage, its confidence and what changed.',
           style: TextStyle(color: VN.muted)),
       const SizedBox(height: 14),
       if (_phase == _Phase.choose) ..._form() else ..._progress(),
@@ -235,7 +235,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
           label: Text(missing ?? 'Run AI verification'),
         ),
         const SizedBox(height: 8),
-        const Text('The photos are saved to the project like a normal upload and go through the usual review.',
+        Text('The photos are saved to the project like a normal upload and go through the usual review.',
             style: TextStyle(color: VN.muted, fontSize: 13)),
       ],
     ];
@@ -261,9 +261,9 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
                 done
-                    ? const Icon(Icons.check_circle, color: VN.ok)
+                    ? Icon(Icons.check_circle, color: VN.ok)
                     : (_phase == _Phase.failed
-                        ? const Icon(Icons.cancel, color: VN.badFg)
+                        ? Icon(Icons.cancel, color: VN.badFg)
                         : const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))),
                 const SizedBox(width: 10),
                 Expanded(child: Text(label, style: const TextStyle(fontSize: 16))),
@@ -275,7 +275,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(VN.r1)),
-              child: const Text(
+              child: Text(
                 'Still waiting. If the AI worker is not running, start it on the laptop: '
                 'cd backend; flask ai-worker. Loading the AI models takes 2–3 minutes.',
                 style: TextStyle(color: VN.warnFg),
@@ -357,16 +357,16 @@ class _PhotoSlot extends StatelessWidget {
           height: 150,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: VN.panel,
             borderRadius: BorderRadius.circular(VN.r2),
             border: Border.all(color: file == null ? VN.ruleStrong : VN.primary, width: 1.5),
           ),
           child: file == null
               ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.add_a_photo_outlined, size: 34, color: VN.muted),
+                  Icon(Icons.add_a_photo_outlined, size: 34, color: VN.muted),
                   const SizedBox(height: 8),
                   Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  const Text('Tap to add', style: TextStyle(color: VN.muted, fontSize: 13)),
+                  Text('Tap to add', style: TextStyle(color: VN.muted, fontSize: 13)),
                 ])
               : Stack(fit: StackFit.expand, children: [
                   Image.memory(file!.bytes, fit: BoxFit.cover),
@@ -375,7 +375,7 @@ class _PhotoSlot extends StatelessWidget {
                     bottom: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: VN.ink.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(VN.r1)),
+                      decoration: BoxDecoration(color: VN.night.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(VN.r1)),
                       child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
                     ),
                   ),
