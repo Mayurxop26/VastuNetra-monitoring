@@ -1,0 +1,9 @@
+# Binary files: never convert line endings
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.apk binary
+*.xlsx binary
