@@ -66,6 +66,7 @@ export default function MembersPanel({ projectId, canManage, onChanged }) {
     <div className="card">
       <h2>Team</h2>
       <Alert>{error}</Alert>
+      <div className="table-wrap">
       <table>
         <thead><tr><th>Name</th><th>Email</th><th>Project role</th><th /></tr></thead>
         <tbody>
@@ -84,6 +85,7 @@ export default function MembersPanel({ projectId, canManage, onChanged }) {
           {members.length === 0 && <tr><td colSpan={4} className="muted center">No members assigned yet.</td></tr>}
         </tbody>
       </table>
+      </div>
 
       {canManage && (
         <form className="member-form" onSubmit={add}>

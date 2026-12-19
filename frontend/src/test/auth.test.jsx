@@ -54,19 +54,19 @@ describe("ProtectedRoute", () => {
 describe("role-aware navigation", () => {
   it("gives each role the right menu", () => {
     const labels = (role) => navItemsFor(role).map((i) => i.label);
-    expect(labels("admin")).toEqual(["Dashboard", "Projects", "Upload Photos", "AI Verification", "My Photos", "To Review",
-      "Authenticity Queue", "New Project", "User Management", "Add User", "Finance", "Reports"]);
-    expect(labels("project_manager")).toEqual(["Dashboard", "Projects", "Upload Photos", "AI Verification", "My Photos", "To Review",
-      "Authenticity Queue", "New Project", "Finance", "Reports"]);
-    expect(labels("site_engineer")).toEqual(["Dashboard", "Projects", "Upload Photos", "AI Verification", "My Photos", "To Review",
+    const site = ["Projects", "Upload photos", "AI verification", "My photos"];
+    expect(labels("admin")).toEqual(["Dashboard", ...site, "New project", "To review", "Authenticity queue",
+      "Finance", "Reports", "User management", "Add user"]);
+    expect(labels("project_manager")).toEqual(["Dashboard", ...site, "New project", "To review", "Authenticity queue",
       "Finance", "Reports"]);
-    expect(labels("worker")).toEqual(["Projects", "Upload Photos", "My Photos"]);
+    expect(labels("site_engineer")).toEqual(["Dashboard", ...site, "To review", "Finance", "Reports"]);
+    expect(labels("worker")).toEqual(["Projects", "Upload photos", "My photos"]);
   });
 
-  it("renders the admin sidebar with User Management", () => {
+  it("renders the admin sidebar with User management", () => {
     renderWithAuth(<Routes><Route path="/" element={<Layout />} /></Routes>,
       { user: { name: "Asha Admin", role: "admin" } });
-    expect(screen.getByRole("link", { name: "User Management" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "User management" })).toBeInTheDocument();
     expect(screen.getByText("Asha Admin")).toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe("role-aware navigation", () => {
     expect(screen.queryByRole("navigation", { name: "Main" })).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Worker" });
     expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Upload photo", "My photos", "My payments"]);
-    expect(screen.queryByText("User Management")).not.toBeInTheDocument();
+    expect(screen.queryByText("User management")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 });

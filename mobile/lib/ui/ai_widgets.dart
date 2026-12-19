@@ -42,7 +42,7 @@ class _CompareViewState extends State<CompareView> {
           ),
         ),
       ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(VN.r2),
         child: AspectRatio(
           aspectRatio: 4 / 3,
           child: _heatmap
@@ -105,7 +105,7 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: const Color(0xD91E2530), borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: VN.ink.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(VN.r1)),
         child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12)),
       );
 }
@@ -127,8 +127,16 @@ class AnalysisSummary extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Row(children: [Pill('AI suggestion', tone: Tone.info, icon: Icons.auto_awesome)]),
       const SizedBox(height: 8),
-      Text(result['detected_stage_label'] as String? ?? 'No stage recognised',
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+      Row(children: [
+        if (result['detected_stage'] != null) ...[
+          Container(width: 14, height: 14, color: VN.stage(result['detected_stage'] as String?)),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: Text(result['detected_stage_label'] as String? ?? 'No stage recognised',
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, height: 1.1)),
+        ),
+      ]),
       if (result['previous_detected_stage_label'] != null)
         Text('Previous photo: ${result['previous_detected_stage_label']}', style: const TextStyle(color: VN.muted)),
       const SizedBox(height: 14),
@@ -160,11 +168,11 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: VN.ground, borderRadius: BorderRadius.circular(12)),
+        decoration: const BoxDecoration(border: Border(left: BorderSide(color: VN.ink, width: 2))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(color: VN.muted, fontSize: 12)),
+          Text(label, style: const TextStyle(color: VN.muted, fontSize: 13)),
           const SizedBox(height: 2),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          Text(value, style: VN.figure(26)),
         ]),
       );
 }

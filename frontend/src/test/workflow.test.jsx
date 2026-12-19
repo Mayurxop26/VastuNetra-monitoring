@@ -249,6 +249,8 @@ describe("SchedulePanel", () => {
     render(<SchedulePanel project={project(true)} onChanged={onChanged} />);
     expect(screen.getByText("1 delayed stage.")).toBeInTheDocument();
     expect(screen.getByText(/Overdue by 23 days/).closest("tr")).toHaveClass("row-delayed");
+    expect(screen.queryByRole("button", { name: "Edit plan for Flooring" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Show all 2 stages/ }));
     await userEvent.click(screen.getByRole("button", { name: "Edit plan for Flooring" }));
     fireEvent.change(screen.getByLabelText("Flooring planned end"), { target: { value: "2026-12-30" } });
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -308,9 +310,9 @@ describe("MySubmissionsPage", () => {
         <MemoryRouter><MySubmissionsPage /></MemoryRouter>
       </AuthContext.Provider>,
     );
-    expect(await screen.findByText("✖ Rejected")).toBeInTheDocument();
+    expect(await screen.findByText("Rejected")).toBeInTheDocument();
     expect(screen.getByText("Reason: Wrong room")).toBeInTheDocument();
-    expect(screen.getByText("⏳ Waiting for review")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for review")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Upload photo" })).toHaveClass("btn-big");
   });
 });

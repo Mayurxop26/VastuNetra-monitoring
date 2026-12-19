@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { dashboardApi } from "../api";
+import { dashboardApi, projectsApi } from "../api";
 import { errorMessage } from "../api/client";
 import AuthImage from "../components/AuthImage";
 import { ProjectSpendChart } from "../components/charts";
 import { ErrorState, Loading } from "../components/states";
-import { ProgressBar } from "../components/ui";
-import { formatMoney } from "../utils/format";
+import { CameraIcon, PhotosIcon, RupeeIcon } from "../components/icons";
+import { LevelLine, StageStrata } from "../components/strata";
+import { formatMoney, formatDateTime } from "../utils/format";
 import { useAuth } from "../context/AuthContext";
 import { ROLES } from "../utils/roles";
 
@@ -37,32 +38,46 @@ function Stat({ label, value, to, tone }) {
   return to ? <Link to={to} className="stat card">{body}</Link> : <div className="stat card">{body}</div>;
 }
 
-function ProjectProgress({ p }) {
+/** The project's areas, each drawn as its eight stages (reported status, coloured by material). */
+function AreaStrata({ projectId }) {
+  const [areas, setAreas] = useState(null);
+  useEffect(() => { projectsApi.get(projectId).then((p) => setAreas(p.areas)).catch(() => setAreas([])); }, [projectId]);
+  if (!areas?.length) return null;
+  return (
+    <ul className="area-strata">
+      {areas.map((a) => (
+        <li key={a.id}>
+          <Link to={`/projects/${projectId}`} className="area-strata-name">{a.name}</Link>
+          <StageStrata stages={a.stages} compact label={a.name} />
+          <span className="area-strata-pct">{a.progress_percent == null ? "–" : `${a.progress_percent}%`}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One row of the site register: the project, its three readings on one level line, and its money. */
+function ProjectRow({ p }) {
   const ai = p.ai_estimate;
   return (
-    <div className="card dash-project">
-      <div className="dash-project-head">
-        <Link to={`/projects/${p.id}?tab=progress`}><strong>{p.name}</strong></Link>
-        <span className={`badge badge-${p.status}`}>{p.status}</span>
+    <div className="register-row dash-project">
+      <div className="register-name">
+        <Link to={`/projects/${p.id}?tab=progress`}>{p.name}</Link>
+        <span className={`badge badge-${p.status}`}>{p.status.replace("_", " ")}</span>
+        {p.delayed_stage_count > 0 && <span className="small danger-text">{p.delayed_stage_count} delayed stage(s)</span>}
       </div>
-      <div className="dash-bars">
-        <div>
-          <div className="small">Verified <strong>{num(p.verified_percent)}</strong></div>
-          {p.verified_percent != null && <ProgressBar value={p.verified_percent} label="Verified %" />}
+      <div>
+        <LevelLine verified={p.verified_percent} reported={p.reported_percent} ai={ai.percent}
+                   aiConfidence={ai.lowest_confidence} aiNeedsReview={ai.needs_manual_review} />
+        <div className="register-note">
+          {ai.percent != null
+            ? <>AI estimate covers {ai.areas_with_estimate} of {ai.area_count} areas</>
+            : (ai.reasons[0] || "No AI estimate yet.")}
+          {ai.needs_manual_review && ai.percent != null && <> · <strong className="warn-text">{ai.message}</strong></>}
         </div>
-        <div>
-          <div className="small">AI-estimated <strong>{num(ai.percent)}</strong>
-            {ai.percent != null && <span className="muted"> · confidence {conf(ai.lowest_confidence)}</span>}</div>
-          {ai.percent != null ? <ProgressBar value={ai.percent} label="AI-estimated %" />
-            : <div className="muted small">{ai.reasons[0] || "No AI estimate yet."}</div>}
-        </div>
+        <AreaStrata projectId={p.id} />
       </div>
-      <div className="small muted">
-        AI estimate covers {ai.areas_with_estimate} of {ai.area_count} areas
-        {ai.needs_manual_review && <> · <strong className="warn-text">{ai.message}</strong></>}
-        {p.delayed_stage_count > 0 && <> · <span className="danger-text">{p.delayed_stage_count} delayed stage(s)</span></>}
-      </div>
-      {p.finance && <FinanceLine f={p.finance} projectId={p.id} />}
+      {p.finance ? <FinanceLine f={p.finance} projectId={p.id} /> : <div />}
     </div>
   );
 }
@@ -70,47 +85,60 @@ function ProjectProgress({ p }) {
 function FinanceLine({ f, projectId }) {
   const [cls, label] = SPEND_BADGE[f.spend_vs_progress.status] || ["", ""];
   return (
-    <div className="dash-finance">
-      <div className="small">
-        Spent <strong className={f.status === "over" ? "danger-text" : ""}>{formatMoney(f.spent)}</strong> of {formatMoney(f.budget)}
-        {f.percent_used !== null && <span className="muted"> ({f.percent_used}%)</span>}
-        {Number(f.pending) > 0 && <span className="muted"> · {formatMoney(f.pending)} pending</span>}
-      </div>
-      <div className="small">
-        <span className={`badge ${cls}`} title={f.spend_vs_progress.explanation}>{label}</span>
-        {f.alerts > 0 && <Link to={`/finance?tab=summary&project=${projectId}`} className="danger-text"> {f.alerts} budget alert(s)</Link>}
-      </div>
+    <div className="register-money dash-finance-line">
+      <span className="muted small">Spent</span>
+      <strong className={f.status === "over" ? "danger-text" : ""}>{formatMoney(f.spent)}</strong>
+      <span className="small muted">of {formatMoney(f.budget)}{f.percent_used !== null && <> ({f.percent_used}%)</>}
+        {Number(f.pending) > 0 && <> · {formatMoney(f.pending)} pending</>}</span>
+      <span className={`badge ${cls}`} title={f.spend_vs_progress.explanation}>{label}</span>
+      {f.alerts > 0 && <Link to={`/finance?tab=summary&project=${projectId}`} className="small danger-text">{f.alerts} budget alert(s)</Link>}
     </div>
   );
 }
 
-function PhotoRow({ it, to, extra }) {
+function PhotoRow({ it, to, extra, flag, showProject = true }) {
   return (
     <li className="dash-photo">
       <Link to={to}>
         <AuthImage src={it.image.thumbnail_url} alt={`${it.image.stage_label} photo`} className="dash-thumb" />
       </Link>
       <div>
-        <div><strong>{it.image.stage_label}</strong> · {it.image.area_name} · {it.project?.name}</div>
+        <div><strong>{it.image.stage_label}</strong> · {it.image.area_name}{showProject && it.project?.name && <> · {it.project.name}</>}</div>
         <div className="small muted">{extra}</div>
+        {flag && <div className="small dash-flag"><span className={`badge badge-${flag.verdict}`}>{flag.label}</span> {flag.note}</div>}
       </div>
     </li>
   );
 }
 
+/** Consecutive audit events by the same person doing the same thing in the same minute become one line. */
+function groupActivity(items) {
+  const out = [];
+  for (const a of items) {
+    const minute = (a.created_at || "").slice(0, 16);
+    const last = out[out.length - 1];
+    if (last && last.actor.name === a.actor.name && last.action === a.action && last.minute === minute
+        && last.project_name === a.project_name) last.count += 1;
+    else out.push({ ...a, minute, count: 1 });
+  }
+  return out;
+}
+
 function WorkerHome({ d }) {
+  const { user } = useAuth();
   const m = d.my_photos;
   const pay = d.my_payments;
   return (
     <div className="worker-home">
-      <h1 className="worker-title">Hello</h1>
+      <p className="worker-greet">Namaste</p>
+      <h1 className="worker-title">{user.name?.split(" ")[0] || "Hello"}</h1>
       <div className="worker-actions">
-        <Link to="/upload" className="btn btn-big btn-primary-big">Upload photo</Link>
-        <Link to="/my-submissions" className="btn btn-big btn-light">My photos</Link>
-        <Link to="/my-payments" className="btn btn-big btn-light">My payments</Link>
+        <Link to="/upload" className="btn btn-big btn-primary-big"><CameraIcon />Upload photo</Link>
+        <Link to="/my-submissions" className="btn btn-big btn-light worker-home-extra"><PhotosIcon />My photos</Link>
+        <Link to="/my-payments" className="btn btn-big btn-light worker-home-extra"><RupeeIcon />My payments</Link>
       </div>
       <h2>My photos</h2>
-      <div className="stats">
+      <div className="worker-counts">
         <Stat label="Waiting for review" value={m.waiting} />
         <Stat label="Approved" value={m.approved} tone="ok-text" />
         <Stat label="Rejected" value={m.rejected} tone={m.rejected ? "danger-text" : ""} />
@@ -118,13 +146,67 @@ function WorkerHome({ d }) {
       {pay && (
         <>
           <h2>My payments</h2>
-          <div className="stats">
+          <div className="stats stats-money">
             <Stat label="Paid (approved)" value={formatMoney(pay.approved_total)} tone="ok-text" to="/my-payments" />
             <Stat label="Waiting for approval" value={formatMoney(pay.pending_total)} to="/my-payments" />
           </div>
         </>
       )}
     </div>
+  );
+}
+
+/** One line of "Waiting for you": a count, what it is, and where to act on it. */
+function InboxRow({ count, title, note, to, action, tone }) {
+  const body = (
+    <>
+      <span className={`inbox-count ${count ? tone || "" : "zero"}`}>{count}</span>
+      <span><span className="inbox-title">{title}</span>{note && <span className="small muted"><br />{note}</span>}</span>
+      {to && count > 0 ? <span className="btn btn-light btn-sm" aria-hidden="true">{action}</span> : <span />}
+    </>
+  );
+  return to && count > 0 ? <Link to={to} className="inbox-row">{body}</Link> : <div className="inbox-row">{body}</div>;
+}
+
+/** One list of photos that need a person: site review and authenticity review merged by photo. */
+function PhotosWaiting({ q, auth, flagged, showProject }) {
+  const flags = new Map((auth?.oldest || []).map((it) => [it.image.id, {
+    verdict: it.report.verdict, label: it.report.verdict_label || VERDICTS[it.report.verdict] || it.report.verdict,
+    note: `authenticity score ${Math.round((it.report.score ?? 0) * 100)}%`, it }]));
+  const rows = q.oldest.map((it) => ({ it, flag: flags.get(it.image.id), to: `/reviews?image=${it.image.id}`,
+    extra: `${it.workflow.label} · by ${it.image.uploaded_by?.name || "?"}` }));
+  const inQueue = new Set(q.oldest.map((it) => it.image.id));
+  for (const [id, f] of flags) {
+    if (!inQueue.has(id)) rows.push({ it: f.it, flag: f, to: "/review", extra: "Waiting for authenticity review" });
+  }
+  return (
+    <section className="card">
+      <div className="section-head">
+        <h2>Photos waiting</h2>
+        {(q.total > 0 || auth?.total > 0) && <Link to="/reviews" className="link-btn">Open To review</Link>}
+      </div>
+      {q.total > 0 && (
+        <p className="small muted">{Object.entries(q.counts_by_step).map(([k, v]) => `${STEP_LABELS[k] || k}: ${v}`).join(" · ")}
+          {auth?.total > 0 && <> · authenticity flags: {Object.entries(auth.by_verdict)
+            .map(([k, v]) => `${VERDICTS[k] || k} ${v}`).join(", ")}</>}</p>
+      )}
+      {rows.length === 0 ? <p className="muted">Nothing waiting.</p> : (
+        <ul className="dash-list dash-list-grid">
+          {rows.map((r) => <PhotoRow key={r.it.image.id} it={r.it} to={r.to} extra={r.extra} flag={r.flag} showProject={showProject} />)}
+        </ul>
+      )}
+      {flagged.total > 0 && (
+        <>
+          <h3 className="dash-subhead">Rejected photos</h3>
+          <ul className="dash-list dash-list-grid">
+            {flagged.recent.map((it) => (
+              <PhotoRow key={it.image.id} it={it} to={`/areas/${it.image.area_id}/images`} showProject={showProject}
+                        extra={`Rejected${it.image.status_note ? `: ${it.image.status_note}` : ""}`} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -143,12 +225,16 @@ export default function DashboardPage() {
   const isEngineer = user.role === ROLES.SITE_ENGINEER;
   const q = d.review_queue;
   const ex = d.expense_approvals;
+  const auth = d.authenticity_queue;
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const waitingTotal = q.total + (auth?.total || 0) + (ex?.total || 0);
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1>Dashboard</h1>
-          <p className="muted small">Live figures from the database. “–” means there is no data yet, never zero.</p>
+          <h1>{isEngineer ? "Your site work" : "Your sites"}</h1>
+          <p className="muted small">{today} · {d.projects.active} active of {d.projects.total} {d.projects.total === 1 ? "project" : "projects"}.
+            Figures are live; “–” means no data yet, never zero.</p>
         </div>
         <div className="header-actions">
           {isEngineer && <Link to="/finance?tab=add" className="btn btn-light">Add expense</Link>}
@@ -156,33 +242,44 @@ export default function DashboardPage() {
           <Link to="/upload" className="btn">Upload photos</Link>
         </div>
       </div>
-      <div className="stats">
-        <Stat label="Projects" value={d.projects.total} to="/projects" />
-        <Stat label="Active projects" value={d.projects.active} to="/projects" />
-        <Stat label="Photos waiting for review" value={q.total} to="/reviews" tone={q.total ? "warn-text" : ""} />
-        {d.authenticity_queue && (
-          <Stat label="Authenticity flags to check" value={d.authenticity_queue.total} to="/review"
-                tone={d.authenticity_queue.total ? "warn-text" : ""} />
-        )}
-        <Stat label="Rejected (flagged) photos" value={d.flagged_images.total}
-              tone={d.flagged_images.total ? "danger-text" : ""} />
-        <Stat label="Delayed stages" value={d.projects.delayed_stages}
-              tone={d.projects.delayed_stages ? "danger-text" : ""} />
-        {ex && (
-          <Stat label={`Expenses to approve (${formatMoney(ex.amount)})`} value={ex.total} to="/finance?tab=approvals"
-                tone={ex.total ? "warn-text" : ""} />
-        )}
-        {d.users && <Stat label="Users" value={d.users.total} to="/admin/users" />}
+
+      <div className="dash-columns dash-top">
+        <section className="card">
+          <h2>{waitingTotal ? "Waiting for you" : "Nothing is waiting for you"}</h2>
+          <div className="inbox">
+            <InboxRow count={q.total} title="Photos waiting for review" to="/reviews" action="Review"
+                      tone="warn-text" note="Site review after AI analysis and the authenticity check" />
+            {auth && (
+              <InboxRow count={auth.total} title="Authenticity flags to check" to="/review" action="Check"
+                        tone="warn-text" note="Photos the checks marked suspicious or likely edited" />
+            )}
+            {ex && (
+              <InboxRow count={ex.total} title={`Expenses to approve (${formatMoney(ex.amount)})`} to="/finance?tab=approvals"
+                        action="Approve" tone="warn-text" />
+            )}
+          </div>
+        </section>
+        <section className="card">
+          <h2>Site health</h2>
+          <div className="inbox">
+            <InboxRow count={d.projects.delayed_stages} title="Delayed stages" tone="danger-text"
+                      note="Started late, overdue, or finished after the planned date" />
+            <InboxRow count={d.flagged_images.total} title="Rejected (flagged) photos" tone="danger-text"
+                      note="Turned down at site or authenticity review" />
+            {d.users && <InboxRow count={d.users.total} title="Users" to="/admin/users" action="Manage"
+                      note={Object.entries(d.users.by_role).map(([r, n]) =>
+                        `${ROLE_NAMES[r] || r} ${n.active}${n.inactive ? ` (+${n.inactive} deactivated)` : ""}`).join(" · ")} />}
+          </div>
+        </section>
       </div>
 
-      {d.users && (
-        <p className="small muted">Users by role: {Object.entries(d.users.by_role).map(([r, n]) =>
-          `${ROLE_NAMES[r] || r} ${n.active}${n.inactive ? ` (+${n.inactive} deactivated)` : ""}`).join(" · ")}</p>
-      )}
-
-      <h2>Progress: verified vs AI-estimated</h2>
-      {d.projects.items.length === 0 && <p className="muted">No projects yet.</p>}
-      <div className="card-grid">{d.projects.items.map((p) => <ProjectProgress key={p.id} p={p} />)}</div>
+      <div className="register-head">
+        <h2>Progress: verified, reported and AI-estimated</h2>
+        <span className="small muted">Solid: verified by PM/Admin · hatched: reported by the site team · marker: AI estimate from photos</span>
+      </div>
+      {d.projects.items.length === 0
+        ? <p className="muted">No projects yet.</p>
+        : <div className="register">{d.projects.items.map((p) => <ProjectRow key={p.id} p={p} />)}</div>}
 
       {user.role === ROLES.ADMIN && d.projects.items.some((p) => p.finance) && (
         <ProjectSpendChart projects={d.projects.items} />
@@ -222,61 +319,19 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <div className="dash-columns">
-        <section className="card">
-          <h2>Review queue</h2>
-          {q.total === 0 ? <p className="muted">Nothing waiting.</p> : (
-            <>
-              <p className="small">
-                {Object.entries(q.counts_by_step).map(([k, v]) => `${STEP_LABELS[k] || k}: ${v}`).join(" · ")}
-              </p>
-              <ul className="dash-list">
-                {q.oldest.map((it) => (
-                  <PhotoRow key={it.image.id} it={it} to={`/reviews?image=${it.image.id}`}
-                            extra={`${it.workflow.label} · by ${it.image.uploaded_by?.name || "?"}`} />
-                ))}
-              </ul>
-              <Link to="/reviews" className="btn btn-light btn-sm">Open To Review</Link>
-            </>
-          )}
-        </section>
-
-        <section className="card">
-          <h2>Flagged images</h2>
-          {d.authenticity_queue && d.authenticity_queue.total > 0 && (
-            <>
-              <p className="small">Waiting for authenticity review: {Object.entries(d.authenticity_queue.by_verdict)
-                .map(([k, v]) => `${VERDICTS[k] || k} ${v}`).join(" · ")}</p>
-              <ul className="dash-list">
-                {d.authenticity_queue.oldest.map((it) => (
-                  <PhotoRow key={it.report.id} to="/review"
-                            it={{ image: { ...it.image, stage_label: it.report.verdict_label || VERDICTS[it.report.verdict] || it.report.verdict }, project: it.project }}
-                            extra={`Authenticity score ${Math.round((it.report.score ?? 0) * 100)}% · ${it.report.review_status}`} />
-                ))}
-              </ul>
-            </>
-          )}
-          {d.flagged_images.total === 0 ? <p className="muted">No rejected photos.</p> : (
-            <ul className="dash-list">
-              {d.flagged_images.recent.map((it) => (
-                <PhotoRow key={it.image.id} it={it} to={`/areas/${it.image.area_id}/images`}
-                          extra={`Rejected${it.image.status_note ? `: ${it.image.status_note}` : ""}`} />
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <PhotosWaiting q={q} auth={d.authenticity_queue} flagged={d.flagged_images} showProject={d.projects.total > 1} />
 
       {isManager && d.recent_activity && (
         <section className="card">
           <h2>Recent activity</h2>
           {d.recent_activity.length === 0 ? <p className="muted">No activity yet.</p> : (
             <ul className="dash-activity">
-              {d.recent_activity.map((a) => (
+              {groupActivity(d.recent_activity).map((a) => (
                 <li key={a.id}>
-                  <span className="muted small">{new Date(a.created_at).toLocaleString()}</span>{" "}
-                  <strong>{a.actor.name}</strong> {ACTIONS[a.action] || a.action}
-                  {a.project_name && <span className="muted"> · {a.project_name}</span>}
+                  <span className="muted small dash-when">{formatDateTime(a.created_at).replace(/ \d{4},/, ",")}</span>
+                  <span><strong>{a.actor.name}</strong> {ACTIONS[a.action] || a.action}
+                    {a.count > 1 && <span className="dash-times"> ×{a.count}</span>}
+                    {d.projects.total > 1 && a.project_name && <span className="muted"> · {a.project_name}</span>}</span>
                 </li>
               ))}
             </ul>

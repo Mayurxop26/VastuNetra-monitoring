@@ -1,3 +1,4 @@
+import { formatDateTime } from "../utils/format";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { notificationsApi } from "../api";
@@ -79,7 +80,7 @@ export default function NotificationBell({ big = false }) {
                   <span>
                     <span className="bell-title">{n.title}</span>
                     <span className="small muted bell-body">{n.body}</span>
-                    <span className="small muted">{new Date(n.created_at).toLocaleString("en-IN")}</span>
+                    <span className="small muted">{formatDateTime(n.created_at)}</span>
                   </span>
                 </button>
               </li>

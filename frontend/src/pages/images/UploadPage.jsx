@@ -137,9 +137,9 @@ export default function UploadPage() {
           </div>
         )}
 
-        <div className="dropzones">
+        <div className={`dropzones ${showPrevious ? "dropzones-pair" : ""}`}>
           {showPrevious && (
-            <div>
+            <div className="dropzone-col">
               <DropZone label="Previous photo (optional)" hint="Earlier photo of the same spot" file={previous}
                         onChange={setPrevious} rules={rules} error={fieldError("previous")} />
               {previous && (
@@ -153,8 +153,11 @@ export default function UploadPage() {
               )}
             </div>
           )}
-          <DropZone label="Current photo" hint="Today's photo" file={current} onChange={setCurrent} rules={rules}
-                    error={fieldError("current")} big={isWorker} />
+          {showPrevious && <span className="pair-arrow" aria-hidden="true">→</span>}
+          <div className="dropzone-col">
+            <DropZone label="Current photo" hint="Today's photo" file={current} onChange={setCurrent} rules={rules}
+                      error={fieldError("current")} big={isWorker} />
+          </div>
         </div>
         {!showPrevious && (
           <button type="button" className="link-button" onClick={() => setShowPrevious(true)}>
@@ -163,9 +166,11 @@ export default function UploadPage() {
         )}
 
         <Alert>{error}</Alert>
-        <button className={`btn ${isWorker ? "btn-big btn-block" : ""}`} disabled={!canSubmit}>
-          {progress !== null ? `Uploading… ${progress ?? ""}%` : "Upload"}
-        </button>
+        <div className={isWorker ? "" : "form-actions form-actions-end"}>
+          <button className={`btn ${isWorker ? "btn-big btn-block" : ""}`} disabled={!canSubmit}>
+            {progress !== null ? `Uploading… ${progress ?? ""}%` : "Upload"}
+          </button>
+        </div>
         <div className="muted tiny">
           Allowed: {rules.allowed_extensions.join(", ")} · max {Math.round(rules.max_bytes / 1048576)} MB ·
           at least {rules.min_long_side}x{rules.min_short_side}

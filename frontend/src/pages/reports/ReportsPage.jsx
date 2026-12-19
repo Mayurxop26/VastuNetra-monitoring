@@ -84,27 +84,31 @@ export default function ReportsPage() {
 
       {projects.length === 0 ? <Empty title="No projects yet">Reports appear once you are a member of a project.</Empty> : (
         <>
-          <section className="report-grid" aria-label="Downloads">
-            {REPORTS.filter((r) => manager || !r.managerOnly).map((r) => (
-              <div key={r.kind} className="card report-card">
-                <h3 className="card-title">{r.title}</h3>
-                <p className="small muted">{r.text}</p>
-                <DownloadButton label="Download PDF"
-                                run={async () => saveResponse(await reportsApi.pdf(projectId, r.kind), `${r.kind}.pdf`)} />
-              </div>
-            ))}
-            <div className="card report-card">
-              <h3 className="card-title">Transactions export</h3>
-              <p className="small muted">
-                {manager ? "All transactions of this project" : "The expenses you entered in this project"} as a spreadsheet.
-                Amounts are exact; the Excel file uses ₹ formatting.</p>
-              <div className="row-actions">
-                <DownloadButton label="Excel (.xlsx)"
-                                run={async () => saveResponse(await reportsApi.exportTransactions({ project_id: projectId, format: "xlsx" }), "transactions.xlsx")} />
-                <DownloadButton label="CSV" className="btn btn-light"
-                                run={async () => saveResponse(await reportsApi.exportTransactions({ project_id: projectId, format: "csv" }), "transactions.csv")} />
-              </div>
-            </div>
+          <section className="card report-list" aria-label="Downloads">
+            <h2 className="card-title">Downloads</h2>
+            <ul>
+              {REPORTS.filter((r) => manager || !r.managerOnly).map((r) => (
+                <li key={r.kind}>
+                  <span className="report-kind">PDF</span>
+                  <div><h3>{r.title}</h3><p className="small muted">{r.text}</p></div>
+                  <DownloadButton label="Download PDF" className="btn btn-light btn-sm"
+                                  run={async () => saveResponse(await reportsApi.pdf(projectId, r.kind), `${r.kind}.pdf`)} />
+                </li>
+              ))}
+              <li>
+                <span className="report-kind">XLSX</span>
+                <div><h3>Transactions export</h3>
+                  <p className="small muted">
+                    {manager ? "All transactions of this project" : "The expenses you entered in this project"} as a spreadsheet.
+                    Amounts are exact; the Excel file uses ₹ formatting.</p></div>
+                <div className="row-actions">
+                  <DownloadButton label="Excel (.xlsx)" className="btn btn-light btn-sm"
+                                  run={async () => saveResponse(await reportsApi.exportTransactions({ project_id: projectId, format: "xlsx" }), "transactions.xlsx")} />
+                  <DownloadButton label="CSV" className="btn btn-light btn-sm"
+                                  run={async () => saveResponse(await reportsApi.exportTransactions({ project_id: projectId, format: "csv" }), "transactions.csv")} />
+                </div>
+              </li>
+            </ul>
           </section>
 
           <h2 className="section-title">Analytics{project ? ` – ${project.name}` : ""}</h2>

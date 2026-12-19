@@ -90,7 +90,7 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(VN.r2)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: TextStyle(color: fg, fontSize: 14)),
             const SizedBox(height: 4),

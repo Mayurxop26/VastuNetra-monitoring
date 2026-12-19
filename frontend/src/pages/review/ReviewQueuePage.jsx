@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../utils/format";
 import { useCallback, useEffect, useState } from "react";
 import { authenticityApi } from "../../api";
 import { errorMessage } from "../../api/client";
@@ -52,7 +53,7 @@ export default function ReviewQueuePage() {
               <span className="small">score {Math.round(report.score * 100)}%</span>
             </div>
             <div className="small">{project.name} · {image.area_name} · uploaded by {image.uploaded_by?.name}{" "}
-              {image.uploaded_at && new Date(image.uploaded_at).toLocaleString("en-IN")}</div>
+              {image.uploaded_at && formatDateTime(image.uploaded_at)}</div>
             <ul className="small findings">
               {report.signals.filter((s) => s.status === "triggered" || s.status === "error").map((s) => (
                 <li key={s.key}><strong>{s.label}:</strong> {s.explanation}</li>

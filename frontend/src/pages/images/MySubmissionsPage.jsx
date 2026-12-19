@@ -8,8 +8,8 @@ import { useAuth } from "../../context/AuthContext";
 import { ROLES } from "../../utils/roles";
 
 const SIMPLE_STATUS = {
-  approved: ["✔ Approved", "sub-ok"],
-  rejected: ["✖ Rejected", "sub-bad"],
+  approved: ["Approved", "sub-ok"],
+  rejected: ["Rejected", "sub-bad"],
 };
 
 /** The user's own uploads and what happened to them. Big and simple for Workers. */
@@ -36,12 +36,12 @@ export default function MySubmissionsPage() {
       {data && data.items.length === 0 && <div className="card muted center">You have not uploaded any photos yet.</div>}
       <ul className={isWorker ? "subs subs-big" : "subs"}>
         {data?.items.map(({ image, workflow, project }) => {
-          const [text, cls] = SIMPLE_STATUS[workflow.step] || ["⏳ Waiting for review", "sub-wait"];
+          const [text, cls] = SIMPLE_STATUS[workflow.step] || ["Waiting for review", "sub-wait"];
           return (
             <li key={image.id} className={`card sub ${image.id === highlight ? "sub-highlight" : ""}`}>
               <AuthImage src={image.thumbnail_url} alt={`${image.stage_label} photo`} className="sub-thumb" />
               <div>
-                <div className={`sub-status ${cls}`}>{text}</div>
+                <div className={`sub-status ${cls}`}><span className="sub-mark" aria-hidden="true" />{text}</div>
                 <div><strong>{project.name}</strong> · {image.area_name} · {image.stage_label}</div>
                 <div className="small muted">{new Date(image.uploaded_at).toLocaleString("en-IN")}</div>
                 {workflow.step === "rejected" && image.status_note && (

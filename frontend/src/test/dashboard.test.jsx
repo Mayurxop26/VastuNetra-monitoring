@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", () => ({
   dashboardApi: { get: vi.fn() },
+  projectsApi: { get: vi.fn(() => Promise.resolve({ areas: [] })) },
   imagesApi: { blob: vi.fn(() => Promise.resolve(new Blob(["x"]))) },
 }));
 

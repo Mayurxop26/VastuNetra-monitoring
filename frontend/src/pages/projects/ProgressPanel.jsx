@@ -2,18 +2,18 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { workflowApi } from "../../api";
 import { errorMessage } from "../../api/client";
-import { Alert, ProgressBar } from "../../components/ui";
+import { Alert } from "../../components/ui";
+import { LevelLine } from "../../components/strata";
 
 export const LOW_CONFIDENCE_MESSAGE = "Requires manual verification";
 const pct = (v) => (v === null || v === undefined ? "–" : `${Math.round(v * 100)}%`);
 const num = (v) => (v === null || v === undefined ? "–" : `${v}%`);
 
-function Figure({ title, value, note, children }) {
+function Figure({ title, value, note, kind, children }) {
   return (
-    <div className="figure card">
-      <div className="muted small">{title}</div>
-      <div className="figure-value">{num(value)}</div>
-      {value !== null && value !== undefined && <ProgressBar value={value} label={title} />}
+    <div className={`reading reading-${kind}`}>
+      <div className="reading-title"><span className={`key key-${kind}`} aria-hidden="true" />{title}</div>
+      <div className="reading-value">{num(value)}</div>
       {note && <div className="small muted">{note}</div>}
       {children}
     </div>
@@ -35,10 +35,13 @@ export default function ProgressPanel({ projectId }) {
 
   return (
     <div>
-      <div className="figures">
-        <Figure title="Verified %" value={p.verified_percent} note="Stages signed off as verified by a PM/Admin." />
-        <Figure title="Reported %" value={p.reported_percent} note="Stage status set by the site team." />
-        <Figure title="AI-estimated %" value={ai.percent}
+      <section className="card readings-card" aria-label="Project progress">
+      <LevelLine verified={p.verified_percent} reported={p.reported_percent} ai={ai.percent}
+                 aiConfidence={ai.lowest_confidence} aiNeedsReview={ai.needs_manual_review} size="lg" readings={false} />
+      <div className="readings">
+        <Figure kind="verified" title="Verified %" value={p.verified_percent} note="Stages signed off as verified by a PM/Admin." />
+        <Figure kind="reported" title="Reported %" value={p.reported_percent} note="Stage status set by the site team." />
+        <Figure kind="ai" title="AI-estimated %" value={ai.percent}
                 note={`From photos · ${ai.areas_with_estimate} of ${ai.area_count} areas estimated` +
                       (ai.lowest_confidence != null ? ` · lowest confidence ${pct(ai.lowest_confidence)}` : "")}>
           {ai.needs_manual_review && (
@@ -49,6 +52,7 @@ export default function ProgressPanel({ projectId }) {
           )}
         </Figure>
       </div>
+      </section>
 
       <div className="card table-wrap">
         <table>

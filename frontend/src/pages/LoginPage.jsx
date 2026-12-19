@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { errorMessage } from "../api/client";
 import { Alert } from "../components/ui";
+import AuthFrame from "../components/AuthFrame";
 import PasswordInput from "../components/PasswordInput";
 import { useAuth } from "../context/AuthContext";
 
@@ -30,10 +31,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="auth-page">
+    <AuthFrame>
       <form className="card auth-card" onSubmit={submit}>
-        <h1 className="brand-title">VastuNetra</h1>
-        <p className="muted">Construction progress monitoring</p>
+        <h1>Log in</h1>
+        <p className="muted">Use the email and password your Admin gave you, or the ones you registered with.</p>
         <Alert>{error}</Alert>
         <label>
           Email
@@ -48,6 +49,6 @@ export default function LoginPage() {
         <button className="btn btn-block" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
         <p className="small center">No account? <Link to="/register">Register</Link></p>
       </form>
-    </div>
+    </AuthFrame>
   );
 }

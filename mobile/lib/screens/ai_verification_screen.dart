@@ -274,7 +274,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(VN.r1)),
               child: const Text(
                 'Still waiting. If the AI worker is not running, start it on the laptop: '
                 'cd backend; flask ai-worker. Loading the AI models takes 2–3 minutes.',
@@ -352,14 +352,14 @@ class _PhotoSlot extends StatelessWidget {
       label: file == null ? 'Add $label' : 'Change $label',
       child: InkWell(
         onTap: () => _choose(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(VN.r2),
         child: Container(
           height: 150,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: file == null ? const Color(0xFFC9CED6) : VN.amber, width: 1.5),
+            borderRadius: BorderRadius.circular(VN.r2),
+            border: Border.all(color: file == null ? VN.ruleStrong : VN.primary, width: 1.5),
           ),
           child: file == null
               ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -375,7 +375,7 @@ class _PhotoSlot extends StatelessWidget {
                     bottom: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: const Color(0xD91E2530), borderRadius: BorderRadius.circular(999)),
+                      decoration: BoxDecoration(color: VN.ink.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(VN.r1)),
                       child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
                     ),
                   ),

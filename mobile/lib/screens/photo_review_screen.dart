@@ -139,7 +139,7 @@ class _PhotoReviewScreenState extends State<PhotoReviewScreen> {
         )
       else
         ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(VN.r2),
           child: AspectRatio(aspectRatio: 4 / 3, child: AuthImage(api, _imagePath!, semanticLabel: 'Site photo')),
         ),
       const SizedBox(height: 12),
@@ -249,18 +249,68 @@ class _Steps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(spacing: 6, runSpacing: 6, children: [
-      for (final s in steps)
-        Pill(
-          '${s['label']}${s['state_label'] != null ? ': ${s['state_label']}' : ''}',
-          tone: switch (s['state']) {
-            'done' => Tone.ok,
-            'review_pending' || 'waiting' => Tone.warn,
-            'failed' || 'rejected' => Tone.bad,
-            'queued' || 'running' => Tone.info,
-            _ => Tone.neutral,
-          },
+    // Numbered steps joined by a line, as on the website: filled when done, outlined while waiting.
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < steps.length; i++)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(
+              width: 26,
+              child: Column(children: [
+                _StepBox(index: i, state: steps[i]['state'] as String?),
+                if (i < steps.length - 1) Expanded(child: Container(width: 1.5, color: VN.ruleStrong)),
+              ]),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: 2, bottom: i < steps.length - 1 ? 12 : 0),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${steps[i]['label']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  if (steps[i]['state_label'] != null)
+                    Text('${steps[i]['state_label']}',
+                        style: TextStyle(fontSize: 13, color: _stateColour(steps[i]['state'] as String?))),
+                ]),
+              ),
+            ),
+          ]),
         ),
     ]);
+  }
+}
+
+Color _stateColour(String? state) => switch (state) {
+      'done' => VN.okFg,
+      'review_pending' || 'waiting' => VN.warnFg,
+      'failed' || 'rejected' => VN.badFg,
+      'queued' || 'running' => VN.chalk,
+      _ => VN.muted,
+    };
+
+class _StepBox extends StatelessWidget {
+  const _StepBox({required this.index, required this.state});
+
+  final int index;
+  final String? state;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = state == 'done';
+    final bad = state == 'failed' || state == 'rejected';
+    final idle = state == null || state == 'not_applicable' || state == 'pending';
+    final colour = bad ? VN.badFg : VN.ink;
+    return Container(
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: done || bad ? colour : VN.panel,
+        border: Border.all(color: idle ? VN.ruleStrong : colour, width: 1.5),
+      ),
+      child: done
+          ? const Icon(Icons.check, size: 15, color: Colors.white)
+          : Text('${index + 1}',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: bad ? Colors.white : (idle ? VN.muted : VN.ink))),
+    );
   }
 }

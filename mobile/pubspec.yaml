@@ -22,3 +22,18 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Anek Latin (SIL OFL 1.1, assets/fonts/OFL.txt): static instances of the variable font the website uses.
+  fonts:
+    - family: Anek Latin
+      fonts:
+        - asset: assets/fonts/AnekLatin-400.ttf
+          weight: 400
+        - asset: assets/fonts/AnekLatin-500.ttf
+          weight: 500
+        - asset: assets/fonts/AnekLatin-600.ttf
+          weight: 600
+        - asset: assets/fonts/AnekLatin-700.ttf
+          weight: 700
+    - family: Anek Latin Condensed
+      fonts:
+        - asset: assets/fonts/AnekLatinCondensed-650.ttf

@@ -1,3 +1,4 @@
+import { formatDateTime } from "../utils/format";
 import { useEffect, useState } from "react";
 import { authenticityApi } from "../api";
 import { errorMessage } from "../api/client";
@@ -43,7 +44,7 @@ export default function AuditLogPanel({ projectId }) {
           <tbody>
             {data.items.map((e) => (
               <tr key={e.id}>
-                <td className="small">{new Date(e.created_at).toLocaleString("en-IN")}</td>
+                <td className="small">{formatDateTime(e.created_at)}</td>
                 <td>{e.actor.name}</td>
                 <td>{ACTION_LABELS[e.action] || e.action}</td>
                 <td>{e.entity_type === "image" ? `#${e.entity_id}` : `${e.entity_type} #${e.entity_id}`}</td>

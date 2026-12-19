@@ -17,7 +17,7 @@ enum Tone { ok, warn, bad, info, neutral }
       Tone.warn => (VN.warnBg, VN.warnFg),
       Tone.bad => (VN.badBg, VN.badFg),
       Tone.info => (VN.infoBg, VN.infoFg),
-      Tone.neutral => (const Color(0xFFEEF0F3), VN.ink),
+      Tone.neutral => (VN.rail, VN.ink2),
     };
 
 class Pill extends StatelessWidget {
@@ -29,12 +29,13 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (bg, fg) = toneColors(tone);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+    // Strata style: a coloured square and words, no filled bubble.
+    final (_, fg) = toneColors(tone);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
+        icon != null ? Icon(icon, size: 15, color: fg) : Container(width: 8, height: 8, color: fg),
+        const SizedBox(width: 6),
         Flexible(child: Text(text, style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w600))),
       ]),
     );
@@ -67,7 +68,7 @@ class SectionCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(children: [
-                Expanded(child: Text(title!, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+                Expanded(child: Text(title!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2))),
                 ?trailing,
               ]),
             ),
@@ -88,21 +89,21 @@ class ConfidenceMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = needsReview ? VN.warnFg : VN.ok;
+    final colour = needsReview ? VN.warnFg : VN.ink;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         const Text('Confidence', style: TextStyle(fontSize: 15)),
         const Spacer(),
-        Text(pct(confidence), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: colour)),
+        Text(pct(confidence), style: VN.figure(26, colour: colour)),
       ]),
       const SizedBox(height: 6),
       LayoutBuilder(builder: (context, c) {
         return Stack(clipBehavior: Clip.none, children: [
-          Container(height: 10, decoration: BoxDecoration(color: const Color(0xFFEEF0F3), borderRadius: BorderRadius.circular(5))),
+          Container(height: 10, decoration: BoxDecoration(color: VN.rail, borderRadius: BorderRadius.circular(1))),
           Container(
               height: 10,
               width: c.maxWidth * confidence.clamp(0, 1),
-              decoration: BoxDecoration(color: colour, borderRadius: BorderRadius.circular(5))),
+              decoration: BoxDecoration(color: colour, borderRadius: BorderRadius.circular(1))),
           Positioned(left: c.maxWidth * threshold - 1, top: -4, child: Container(width: 2, height: 18, color: VN.ink)),
         ]);
       }),
@@ -126,7 +127,7 @@ class ErrorBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: VN.badBg, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: VN.badBg, borderRadius: BorderRadius.circular(VN.r1)),
       child: Row(children: [
         const Icon(Icons.error_outline, color: VN.badFg),
         const SizedBox(width: 10),
@@ -211,7 +212,7 @@ class _AuthImageState extends State<AuthImage> {
       return Image.memory(_bytes!, fit: widget.fit, semanticLabel: widget.semanticLabel, gaplessPlayback: true);
     }
     return Container(
-      color: const Color(0xFFE9ECF0),
+      color: VN.rail,
       alignment: Alignment.center,
       child: _failed
           ? const Icon(Icons.broken_image_outlined, color: VN.muted)

@@ -96,7 +96,7 @@ class _InboxRow extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(VN.r1),
               child: SizedBox(width: 92, height: 92, child: AuthImage(api, image['thumbnail_url'] as String)),
             ),
             const SizedBox(width: 12),

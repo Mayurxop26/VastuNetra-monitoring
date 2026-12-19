@@ -1,73 +1,142 @@
 import 'package:material_ui/material_ui.dart';
 
-/// VastuNetra colours: slate + amber, the same as the website and the redesign prototype.
+/// VastuNetra "Strata" design, the same as the website:
+/// cement-grey ground, near-black ink, chalk blue only for focus and the AI marker,
+/// and one building-material colour per construction stage.
 class VN {
-  static const slate = Color(0xFF1E2530);
-  static const slate2 = Color(0xFF2B3442);
-  static const amber = Color(0xFFE8A33D);
-  static const onAmber = Color(0xFF2A1A03);
-  static const ground = Color(0xFFF4F5F7);
-  static const line = Color(0xFFE4E7EC);
-  static const muted = Color(0xFF5B6472);
-  static const ink = Color(0xFF1E2530);
+  // ground and ink
+  static const ground = Color(0xFFEEEEEA);
+  static const rail = Color(0xFFE2E3DE);
+  static const panel = Color(0xFFFAFAF8);
+  static const ink = Color(0xFF1B2326);
+  static const ink2 = Color(0xFF3A4346);
+  static const muted = Color(0xFF5B6466);
+  static const line = Color(0xFFD6D7D0);
+  static const ruleStrong = Color(0xFFB9BBB3);
+  static const onInkMuted = Color(0xFFB9BEB8);
 
-  static const okBg = Color(0xFFE3F5E1);
-  static const okFg = Color(0xFF1F5C1A);
-  static const ok = Color(0xFF2F7A2C);
-  static const warnBg = Color(0xFFFFF1D6);
-  static const warnFg = Color(0xFF7A4A02);
-  static const badBg = Color(0xFFFDE4E4);
-  static const badFg = Color(0xFF9B1C1C);
-  static const infoBg = Color(0xFFDCEEFF);
-  static const infoFg = Color(0xFF0B4A85);
+  /// Main actions are ink; chalk blue marks focus, links and the AI estimate.
+  static const primary = ink;
+  static const onPrimary = Colors.white;
+  static const chalk = Color(0xFF2652C0);
+
+  // status: a colour mark plus words, never colour alone
+  static const ok = Color(0xFF2B6A4B);
+  static const okFg = Color(0xFF2B6A4B);
+  static const okBg = Color(0xFFE3ECE4);
+  static const warnFg = Color(0xFF875A00);
+  static const warnBg = Color(0xFFF3EAD3);
+  static const badFg = Color(0xFFA3342A);
+  static const badBg = Color(0xFFF4E1DD);
+  static const infoFg = chalk;
+  static const infoBg = Color(0xFFE2E8F4);
+
+  // radii: drawings, not bubbles
+  static const double r1 = 3;
+  static const double r2 = 6;
+
+  static const font = 'Anek Latin';
+  static const figures = 'Anek Latin Condensed';
+
+  /// Stage order and material colours (excavation earth … finishing granite).
+  static const stageOrder = [
+    'excavation', 'foundation', 'rcc_structure', 'brickwork', 'plastering', 'flooring', 'painting', 'finishing',
+  ];
+  static const stageColour = {
+    'excavation': Color(0xFF9A7653),
+    'foundation': Color(0xFFA2A39B),
+    'rcc_structure': Color(0xFF5D6C72),
+    'brickwork': Color(0xFFB0513A),
+    'plastering': Color(0xFFD6CAA9),
+    'flooring': Color(0xFF678C85),
+    'painting': Color(0xFFDBA42C),
+    'finishing': Color(0xFF2F3437),
+  };
+  static Color stage(String? key) => stageColour[key] ?? muted;
+
+  /// Big numbers: condensed, heavy, tabular.
+  static TextStyle figure(double size, {Color colour = ink}) => TextStyle(
+      fontFamily: figures, fontSize: size, color: colour, height: 1.05, fontFeatures: const [FontFeature.tabularFigures()]);
 
   static ThemeData theme() {
     final base = ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: amber, primary: amber, onPrimary: onAmber, surface: Colors.white),
+      fontFamily: font,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: ink,
+        primary: ink,
+        onPrimary: Colors.white,
+        secondary: chalk,
+        surface: panel,
+        onSurface: ink,
+        error: badFg,
+      ),
       scaffoldBackgroundColor: ground,
     );
+    final shape1 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(r1));
     return base.copyWith(
+      textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
       appBarTheme: const AppBarTheme(
-        backgroundColor: slate,
-        foregroundColor: Colors.white,
+        backgroundColor: panel,
+        foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
+        shape: Border(bottom: BorderSide(color: line)),
+        titleTextStyle: TextStyle(fontFamily: font, fontSize: 20, fontWeight: FontWeight.w700, color: ink),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: amber,
-          foregroundColor: onAmber,
+          backgroundColor: ink,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: rail,
+          disabledForegroundColor: muted,
           minimumSize: const Size(64, 52),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          textStyle: const TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w600),
+          shape: shape1,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
+          backgroundColor: panel,
           minimumSize: const Size(64, 52),
-          side: const BorderSide(color: Color(0xFFC9CED6)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          side: const BorderSide(color: ruleStrong),
+          textStyle: const TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w600),
+          shape: shape1,
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: chalk, shape: shape1,
+            textStyle: const TextStyle(fontFamily: font, fontSize: 15, fontWeight: FontWeight.w600)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC9CED6))),
-        focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: amber, width: 2)),
+        fillColor: panel,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(r1)),
+        enabledBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(r1), borderSide: const BorderSide(color: ruleStrong)),
+        focusedBorder:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(r1), borderSide: const BorderSide(color: chalk, width: 2)),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: panel,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: line)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r2), side: const BorderSide(color: line)),
       ),
-      navigationBarTheme: const NavigationBarThemeData(indicatorColor: Color(0xFFFBE3BA)),
+      dividerTheme: const DividerThemeData(color: line, thickness: 1, space: 1),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: ink, linearTrackColor: rail),
+      snackBarTheme: SnackBarThemeData(backgroundColor: ink, shape: shape1, behavior: SnackBarBehavior.floating),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: panel,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: rail,
+        indicatorShape: shape1,
+        labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: font, fontSize: 13, fontWeight: FontWeight.w600)),
+      ),
+      chipTheme: base.chipTheme.copyWith(shape: shape1, side: const BorderSide(color: ruleStrong), backgroundColor: panel),
     );
   }
 }

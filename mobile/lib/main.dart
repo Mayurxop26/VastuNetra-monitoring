@@ -67,7 +67,7 @@ class VastuNetraApp extends StatelessWidget {
         listenable: session,
         builder: (context, _) {
           if (session.restoring) {
-            return const Scaffold(backgroundColor: VN.slate, body: Center(child: CircularProgressIndicator()));
+            return const Scaffold(backgroundColor: VN.ink, body: Center(child: CircularProgressIndicator()));
           }
           if (session.user == null) return LoginScreen(session: session);
           return session.isWorker ? WorkerHome(session: session) : StaffHome(session: session);

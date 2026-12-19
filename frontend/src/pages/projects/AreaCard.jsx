@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { projectsApi } from "../../api";
 import { errorMessage } from "../../api/client";
-import { Alert, ProgressBar } from "../../components/ui";
+import { Alert } from "../../components/ui";
+import { StageChip, StageStrata } from "../../components/strata";
 import { AREA_TYPE_LABELS, STAGE_STATUS_LABELS } from "../../utils/format";
 
 /** One site area with its 8 stages, status controls and weight editor. */
@@ -65,11 +66,16 @@ export default function AreaCard({ area, permissions, onChanged }) {
   return (
     <div className="card area-card">
       <button className="area-head" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <span className="area-name">{area.name}</span>
-        <span className="muted small">{AREA_TYPE_LABELS[area.area_type]}</span>
-        {area.delayed_stage_count > 0 && <span className="badge delay-badge">⚠ {area.delayed_stage_count} delayed</span>}
-        <span className="area-progress"><ProgressBar value={area.progress_percent} label={`${area.name} progress`} /></span>
-        <span className="chevron">{open ? "▲" : "▼"}</span>
+        <span className="area-title">
+          <span className="area-name">{area.name}</span>
+          <span className="muted small">{AREA_TYPE_LABELS[area.area_type]}
+            {area.delayed_stage_count > 0 && <> · <span className="danger-text">{area.delayed_stage_count} delayed</span></>}</span>
+        </span>
+        <StageStrata stages={area.stages} label={area.name} />
+        <span className="area-percent" title="Reported progress (stage status set by the site team)">
+          {area.progress_percent == null ? "–" : `${area.progress_percent}%`}
+        </span>
+        <span className="chevron" aria-hidden="true">▼</span>
       </button>
 
       {open && (
@@ -84,7 +90,7 @@ export default function AreaCard({ area, permissions, onChanged }) {
                 const locked = s.status === "verified" && !permissions.can_verify_stages;
                 return (
                   <tr key={s.stage}>
-                    <td>{s.label}</td>
+                    <td><StageChip stage={s.stage} label={s.label} /></td>
                     <td>
                       {editingWeights ? (
                         <input type="number" min="0" max="100" step="1" className="weight-input"

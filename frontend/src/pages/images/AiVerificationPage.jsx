@@ -142,8 +142,8 @@ export default function AiVerificationPage() {
         )}
         {fieldError("stage") && <div className="field-error">{fieldError("stage")}</div>}
 
-        <div className="dropzones">
-          <div>
+        <div className="dropzones dropzones-pair">
+          <div className="dropzone-col">
             <DropZone label="Previous image" hint="Earlier photo of the same spot" file={previous}
                       onChange={setPrevious} rules={rules} error={fieldError("previous")} />
             <label className="small">
@@ -154,15 +154,20 @@ export default function AiVerificationPage() {
               </select>
             </label>
           </div>
-          <DropZone label="Current image" hint="Today's photo of the same spot" file={current}
-                    onChange={setCurrent} rules={rules} error={fieldError("current")} />
+          <span className="pair-arrow" aria-hidden="true">→</span>
+          <div className="dropzone-col">
+            <DropZone label="Current image" hint="Today's photo of the same spot" file={current}
+                      onChange={setCurrent} rules={rules} error={fieldError("current")} />
+          </div>
         </div>
 
         <Alert>{error}</Alert>
-        <button className="btn" disabled={Boolean(missing) || busy}>
-          {busy ? `Uploading… ${progress ?? ""}%` : "Run AI verification"}
-        </button>
-        {missing && !busy && <div className="muted small">{missing} to continue.</div>}
+        <div className="form-actions">
+          <span className="muted small">{missing && !busy ? `${missing} to continue.` : "Ready – both photos are added."}</span>
+          <button className="btn" disabled={Boolean(missing) || busy}>
+            {busy ? `Uploading… ${progress ?? ""}%` : "Run AI verification"}
+          </button>
+        </div>
         <div className="muted tiny">
           Allowed: {rules.allowed_extensions.join(", ")} · max {Math.round(rules.max_bytes / 1048576)} MB ·
           at least {rules.min_long_side}x{rules.min_short_side}. The photos are saved to the project like a normal

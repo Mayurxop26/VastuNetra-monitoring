@@ -209,21 +209,21 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, i) => Material(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(VN.r2),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(VN.r2),
           onTap: () => onTap(items[i]),
           child: Container(
             constraints: const BoxConstraints(minHeight: 64),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFDCE0E6), width: 1.5)),
+                borderRadius: BorderRadius.circular(VN.r2), border: Border.all(color: VN.ruleStrong, width: 1.5)),
             child: Row(children: [
               Container(
                 width: 38,
                 height: 38,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(VN.r1)),
                 child: Text('${i + 1}', style: const TextStyle(color: VN.warnFg, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 14),
@@ -259,7 +259,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Expanded(
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(VN.r2),
           child: Image.memory(_photo!.bytes, fit: BoxFit.cover, semanticLabel: 'The photo you took'),
         ),
       ),
@@ -305,7 +305,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
         const SizedBox(height: 16),
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: VN.warnBg, borderRadius: BorderRadius.circular(VN.r1)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Please note', style: TextStyle(color: VN.warnFg, fontWeight: FontWeight.w700)),
             for (final w in warnings) Text('• $w', style: const TextStyle(color: VN.warnFg)),

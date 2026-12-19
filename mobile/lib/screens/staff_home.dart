@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../api/vastu_api.dart';
 import '../session.dart';
+import '../ui/strata.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'ai_verification_screen.dart';
@@ -34,12 +35,17 @@ class _StaffHomeState extends State<StaffHome> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('VastuNetra', style: TextStyle(fontWeight: FontWeight.w700)),
+        titleSpacing: 16,
+        title: const Row(children: [
+          StrataMark(size: 22),
+          SizedBox(width: 10),
+          Flexible(child: Text('VastuNetra', overflow: TextOverflow.ellipsis)),
+        ]),
         actions: [
           Center(
             child: Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: Text(roleLabels[widget.session.role] ?? '', style: const TextStyle(color: Color(0xFFC9D0DA))),
+              child: Text(roleLabels[widget.session.role] ?? '', style: const TextStyle(color: VN.muted, fontSize: 14)),
             ),
           ),
           IconButton(tooltip: 'Log out', onPressed: widget.session.logout, icon: const Icon(Icons.logout)),
@@ -99,7 +105,7 @@ class _ProjectsTabState extends State<_ProjectsTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('Hello, $first', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+        Text('Hello, $first', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.1)),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
@@ -121,25 +127,52 @@ class _ProjectsTabState extends State<_ProjectsTab> {
           ),
         ]),
         const SizedBox(height: 20),
-        const Text('Projects', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
+        const Text('Projects', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        const Text('Verified is signed off by a PM; reported is the site team\'s stage status.',
+            style: TextStyle(fontSize: 13, color: VN.muted)),
+        const SizedBox(height: 12),
         if (_error != null) ErrorBox(_error!, onRetry: _load),
         if (_projects == null && _error == null) const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
         if (_projects != null && _projects!.isEmpty)
           const EmptyState(icon: Icons.domain_outlined, title: 'No projects', text: 'Projects you are a member of appear here.'),
-        for (final p in _projects ?? const <Json>[]) ...[_ProjectCard(project: p), const SizedBox(height: 10)],
+        for (final p in _projects ?? const <Json>[]) ...[_ProjectCard(project: p, api: widget.session.api), const SizedBox(height: 10)],
       ]),
     );
   }
 }
 
-class _ProjectCard extends StatelessWidget {
-  const _ProjectCard({required this.project});
+class _ProjectCard extends StatefulWidget {
+  const _ProjectCard({required this.project, required this.api});
 
   final Json project;
+  final VastuApi api;
+
+  @override
+  State<_ProjectCard> createState() => _ProjectCardState();
+}
+
+class _ProjectCardState extends State<_ProjectCard> {
+  List<Json>? _areas;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAreas();
+  }
+
+  Future<void> _loadAreas() async {
+    try {
+      final p = await widget.api.project(widget.project['id'] as int);
+      if (mounted) setState(() => _areas = ((p['areas'] as List?) ?? const []).cast<Json>());
+    } on ApiException {
+      // The stage bars are extra detail; the card still shows the project figures.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final project = widget.project;
     final verified = (project['verified_progress_percent'] as num?)?.toDouble();
     final reported = (project['progress_percent'] as num?)?.toDouble();
     final delayed = project['delayed_stage_count'] as int? ?? 0;
@@ -149,35 +182,18 @@ class _ProjectCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('${project['location'] ?? ''} · ${project['area_count']} areas', style: const TextStyle(color: VN.muted)),
         const SizedBox(height: 12),
-        _Bar('Verified', verified, VN.ok),
-        const SizedBox(height: 8),
-        _Bar('Reported', reported, const Color(0xFF8D97A6)),
         if (verified == null && reported == null)
-          const Text('No areas yet, so no progress.', style: TextStyle(color: VN.muted)),
+          const Text('No areas yet, so no progress.', style: TextStyle(color: VN.muted))
+        else
+          LevelLine(verified: verified, reported: reported),
+        for (final a in _areas ?? const <Json>[])
+          if ((a['stages'] as List?)?.isNotEmpty ?? false) ...[
+            const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider()),
+            Text(a['name'] as String? ?? 'Area', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            StageStrata(stages: (a['stages'] as List).cast<Json>()),
+          ],
       ]),
     );
-  }
-}
-
-class _Bar extends StatelessWidget {
-  const _Bar(this.label, this.value, this.colour);
-
-  final String label;
-  final double? value;
-  final Color colour;
-
-  @override
-  Widget build(BuildContext context) {
-    if (value == null) return const SizedBox.shrink();
-    return Row(children: [
-      SizedBox(width: 72, child: Text(label, style: const TextStyle(fontSize: 13))),
-      Expanded(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(value: value! / 100, minHeight: 8, color: colour, backgroundColor: const Color(0xFFEEF0F3)),
-        ),
-      ),
-      SizedBox(width: 48, child: Text('${value!.toStringAsFixed(0)}%', textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600))),
-    ]);
   }
 }

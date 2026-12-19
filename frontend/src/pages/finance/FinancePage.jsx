@@ -1,3 +1,4 @@
+import { STAGE_ORDER, StageChip } from "../../components/strata";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { financeApi, projectsApi, reportsApi } from "../../api";
@@ -101,6 +102,23 @@ export default function FinancePage() {
 
 // ------------------------------------------------------------------ summary ----
 
+/** The whole budget as one line: approved spend solid, pending hatched after it, the rest empty. */
+function BudgetLine({ budget, spent, pending }) {
+  const b = Number(budget);
+  if (!b) return null;
+  const w = (v) => `${Math.max(0, Math.min(100, (Number(v) / b) * 100))}%`;
+  const over = Number(spent) > b;
+  return (
+    <div className="budget-line" role="img"
+         aria-label={`Spent ${formatMoney(spent)} and ${formatMoney(pending)} pending of ${formatMoney(budget)}`}>
+      <div className="level-track">
+        <span className="level-reported" style={{ left: w(spent), width: w(pending) }} />
+        <span className={`level-verified ${over ? "budget-over" : ""}`} style={{ width: w(spent) }} />
+      </div>
+    </div>
+  );
+}
+
 function BudgetTable({ title, rows }) {
   return (
     <div className="card table-wrap">
@@ -112,10 +130,10 @@ function BudgetTable({ title, rows }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.key ?? "none"} className={r.status === "over" || r.status === "no_budget" ? "row-danger" : ""}>
-              <td>{r.label}</td><td className="num">{formatMoney(r.budget)}</td><td className="num">{formatMoney(r.spent)}</td>
+              <td>{STAGE_ORDER.includes(r.key) ? <StageChip stage={r.key} label={r.label} /> : r.label}</td><td className="num">{formatMoney(r.budget)}</td><td className="num">{formatMoney(r.spent)}</td>
               <td className="num">{formatMoney(r.pending)}</td><td className="num">{formatMoney(r.remaining)}</td>
               <td className="num">{r.percent_used === null ? "-" : `${r.percent_used}%`}</td>
-              <td><BudgetBadge value={r.status} /></td>
+              <td>{r.status === "ok" ? <span className="muted small">Within budget</span> : <BudgetBadge value={r.status} />}</td>
             </tr>
           ))}
         </tbody>
@@ -145,6 +163,7 @@ export function SummaryTab({ projectId }) {
         <div className="stat card"><div className={`stat-value ${Number(t.remaining) < 0 ? "danger-text" : ""}`}>{formatMoney(t.remaining)}</div>
           <div className="stat-label">Remaining</div></div>
       </div>
+      <BudgetLine budget={t.budget} spent={t.spent} pending={t.pending} />
 
       <div className={`card spend-check spend-${sp.status}`} data-testid="spend-check">
         <h3 className="card-title">Spend vs verified progress{" "}

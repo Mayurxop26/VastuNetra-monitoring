@@ -104,7 +104,7 @@ export default function UserManagementPage() {
   return (
     <div>
       <div className="page-header">
-        <h1>User Management</h1>
+        <h1>User management</h1>
         <button className="btn" onClick={() => setShowForm(!showForm)}>{showForm ? "Close" : "Add user"}</button>
       </div>
       <Alert>{error}</Alert>
@@ -187,15 +187,15 @@ export default function UserManagementPage() {
                   </td>
                   <td><span className={`badge ${u.is_active ? "badge-active" : "badge-cancelled"}`}>
                     {u.is_active ? "Active" : "Inactive"}</span></td>
-                  <td className="row-actions">
+                  <td><div className="row-actions">
                     <button className="btn btn-sm btn-light" onClick={() => startEdit(u)}
                             aria-label={`Edit ${u.name}`}>Edit</button>
                     {!isMe && (
-                      <button className={`btn btn-sm ${u.is_active ? "btn-danger" : "btn-light"}`} onClick={() => toggleActive(u)}>
+                      <button className={`btn btn-sm ${u.is_active ? "btn-danger-quiet" : "btn-light"}`} onClick={() => toggleActive(u)}>
                         {u.is_active ? "Deactivate" : "Reactivate"}
                       </button>
                     )}
-                  </td>
+                  </div></td>
                 </tr>
               );
             })}

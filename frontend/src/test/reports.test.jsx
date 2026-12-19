@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", () => ({
-  projectsApi: { list: vi.fn() },
+  projectsApi: { list: vi.fn(), get: vi.fn(() => Promise.resolve({ areas: [] })) },
   reportsApi: { analytics: vi.fn(), pdf: vi.fn(), exportTransactions: vi.fn() },
   dashboardApi: { get: vi.fn() },
   imagesApi: { blob: vi.fn(() => Promise.resolve(new Blob(["x"]))) },
@@ -81,7 +81,7 @@ describe("Reports page", () => {
       headers: { "content-disposition": 'attachment; filename="vastunetra-progress-x.pdf"' } });
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     renderAs("project_manager", <ReportsPage />);
-    const card = (await screen.findByText("Project progress report")).closest(".report-card");
+    const card = (await screen.findByText("Project progress report")).closest("li");
     fireEvent.click(within(card).getByRole("button", { name: "Download PDF" }));
     await waitFor(() => expect(reportsApi.pdf).toHaveBeenCalledWith("1", "progress"));
     await waitFor(() => expect(click).toHaveBeenCalled());
@@ -93,7 +93,7 @@ describe("Reports page", () => {
     const body = new Blob([JSON.stringify({ error: { code: "FORBIDDEN", message: "Not allowed here." } })]);
     reportsApi.pdf.mockRejectedValue({ response: { data: body } });
     renderAs("project_manager", <ReportsPage />);
-    const card = (await screen.findByText("Finance report")).closest(".report-card");
+    const card = (await screen.findByText("Finance report")).closest("li");
     fireEvent.click(within(card).getByRole("button", { name: "Download PDF" }));
     expect(await within(card).findByRole("alert")).toHaveTextContent("Not allowed here.");
   });

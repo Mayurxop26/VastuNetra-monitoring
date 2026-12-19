@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../session.dart';
+import '../ui/strata.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -75,36 +76,40 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final notice = widget.session.notice;
     return Scaffold(
-      backgroundColor: VN.slate,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-          children: [
-            Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: VN.amber, borderRadius: BorderRadius.circular(12)),
-                child: const Text('VN', style: TextStyle(color: VN.onAmber, fontWeight: FontWeight.w800, fontSize: 18)),
-              ),
-              const SizedBox(width: 12),
-              const Text('VastuNetra', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
+      backgroundColor: VN.ground,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // dark band with the stage layers: what VastuNetra checks
+          Container(
+            color: VN.ink,
+            padding: EdgeInsets.fromLTRB(24, MediaQuery.of(context).padding.top + 24, 24, 26),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(children: [
+                StrataMark(size: 30),
+                SizedBox(width: 12),
+                Text('VastuNetra', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 26),
+              const Text('Every stage, checked against its photograph.',
+                  style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700, height: 1.15)),
+              const SizedBox(height: 10),
+              const Text(
+                  'Each site photo is compared with the last approved one. AI suggests the stage with a confidence score, '
+                  'checks the photo for edits, and a person signs it off.',
+                  style: TextStyle(color: VN.onInkMuted, fontSize: 15, height: 1.4)),
             ]),
-            const SizedBox(height: 28),
-            const Text('Construction progress you can verify',
-                style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700, height: 1.2)),
-            const SizedBox(height: 8),
-            const Text('Site photos, AI stage check with confidence, and authenticity checks.',
-                style: TextStyle(color: Color(0xFFC9D0DA), fontSize: 15, height: 1.4)),
-            const SizedBox(height: 28),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-              child: AutofillGroup(
+          ),
+          Row(children: [for (final s in VN.stageOrder) Expanded(child: Container(height: 5, color: VN.stage(s)))]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(height: 3, color: VN.ink),
+              const SizedBox(height: 14),
+              AutofillGroup(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  const Text('Log in', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 16),
+                  const Text('Log in', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700, height: 1.1)),
+                  const SizedBox(height: 18),
                   if (notice != null) ...[ErrorBox(notice), const SizedBox(height: 12)],
                   TextField(
                     controller: _server,
@@ -156,12 +161,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ]),
               ),
-            ),
-            const SizedBox(height: 16),
-            const Text('New workers register on the website; the Admin assigns roles.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAEB7C4), fontSize: 13)),
-          ],
-        ),
+              const SizedBox(height: 16),
+              const Text('New workers register on the website; the Admin assigns roles.',
+                  textAlign: TextAlign.center, style: TextStyle(color: VN.muted, fontSize: 13)),
+            ]),
+          ),
+        ],
       ),
     );
   }

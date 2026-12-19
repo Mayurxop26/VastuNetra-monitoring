@@ -1,3 +1,4 @@
+import AuthFrame from "../components/AuthFrame";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { authApi } from "../api";
@@ -55,7 +56,7 @@ export default function RegisterPage() {
 
   if (user) {
     return (
-      <div className="auth-page">
+      <AuthFrame>
         <div className="card auth-card">
           <h1>You are logged in</h1>
           <p>
@@ -65,7 +66,7 @@ export default function RegisterPage() {
           <button type="button" className="btn btn-block" onClick={() => logout()}>Log out and register</button>
           <Link className="btn btn-light btn-block" to="/">Back to the dashboard</Link>
         </div>
-      </div>
+      </AuthFrame>
     );
   }
 
@@ -114,20 +115,20 @@ export default function RegisterPage() {
 
   if (done) {
     return (
-      <div className="auth-page">
+      <AuthFrame>
         <div className="card auth-card center">
           <h1>Registered</h1>
           <p>Your account was created as a <strong>Worker</strong>. An Admin can change your role.</p>
           <Link className="btn btn-block" to="/login">Go to login</Link>
         </div>
-      </div>
+      </AuthFrame>
     );
   }
 
   const invalid = (name) => (fieldErrors[name] ? { "aria-invalid": true, className: "input-invalid" } : {});
 
   return (
-    <div className="auth-page">
+    <AuthFrame>
       <form className="card auth-card" onSubmit={submit} noValidate>
         <h1>Create account</h1>
         <Alert>{error}</Alert>
@@ -162,6 +163,6 @@ export default function RegisterPage() {
         <button className="btn btn-block" disabled={busy}>{busy ? "Creating…" : "Register"}</button>
         <p className="small center">Already registered? <Link to="/login">Log in</Link></p>
       </form>
-    </div>
+    </AuthFrame>
   );
 }

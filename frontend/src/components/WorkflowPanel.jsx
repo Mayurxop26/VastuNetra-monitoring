@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { workflowApi } from "../api";
 import { errorMessage } from "../api/client";
-import { STAGE_STATUS_LABELS } from "../utils/format";
+import { STAGE_STATUS_LABELS, formatDateTime } from "../utils/format";
 import { Alert } from "./ui";
 
 export const LOW_CONFIDENCE_MESSAGE = "Requires manual verification";
@@ -25,8 +25,9 @@ export function WorkflowSteps({ workflow }) {
   if (!workflow) return null;
   return (
     <ol className="steps" aria-label={`Workflow: ${workflow.label}`}>
-      {workflow.steps.map((s) => (
+      {workflow.steps.map((s, i) => (
         <li key={s.key} className={`step step-${s.state}`}>
+          <span className="step-num" aria-hidden="true">{["done", "approved"].includes(s.state) ? "✓" : i + 1}</span>
           <span className="step-label">{s.label}</span>
           {s.state_label && <span className="step-state">{s.state_label}</span>}
         </li>
@@ -160,7 +161,7 @@ export default function WorkflowPanel({ imageId, onChanged }) {
         <ol className="history">
           {history.map((e) => (
             <li key={e.id}>
-              <span className="small muted">{new Date(e.created_at).toLocaleString("en-IN")}</span>{" "}
+              <span className="small muted">{formatDateTime(e.created_at)}</span>{" "}
               <strong>{ACTION_LABELS[e.action] || e.action}</strong> – {e.actor.name}
               {describe(e) && <div className="small">{describe(e)}</div>}
             </li>

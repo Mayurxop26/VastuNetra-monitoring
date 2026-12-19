@@ -38,14 +38,14 @@ export default function App() {
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]} />}>
           <Route path="reviews" element={<ReviewInboxPage />} />
           <Route path="ai-verification" element={<AiVerificationPage />} />
+          <Route path="finance" element={<FinancePage />} />
+          <Route path="reports" element={<ReportsPage />} />
         </Route>
+        <Route path="my-payments" element={<MyPaymentsPage />} />
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER]} />}>
           <Route path="projects/new" element={<ProjectFormPage />} />
           <Route path="projects/:id/edit" element={<ProjectFormPage />} />
           <Route path="review" element={<ReviewQueuePage />} />
-          <Route path="finance" element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]}><FinancePage /></ProtectedRoute>} />
-          <Route path="my-payments" element={<MyPaymentsPage />} />
-          <Route path="reports" element={<ProtectedRoute roles={[ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SITE_ENGINEER]}><ReportsPage /></ProtectedRoute>} />
         </Route>
         <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
           <Route path="admin/users" element={<UserManagementPage />} />

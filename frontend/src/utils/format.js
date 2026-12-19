@@ -87,3 +87,10 @@ export const STAGE_NAMES = {
   painting: "Painting",
   finishing: "Finishing",
 };
+
+/** Server timestamps are UTC; SQLite drops the offset, so treat a bare ISO time as UTC before showing local time. */
+export function formatDateTime(iso) {
+  if (!iso) return "–";
+  const withZone = /[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`;
+  return new Date(withZone).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}

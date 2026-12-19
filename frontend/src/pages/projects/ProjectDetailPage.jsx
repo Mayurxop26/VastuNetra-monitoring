@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { projectsApi } from "../../api";
 import { errorMessage } from "../../api/client";
-import { Alert, Badge, ProgressBar } from "../../components/ui";
+import { Alert, Badge } from "../../components/ui";
 import { AREA_TYPE_LABELS, PROJECT_STATUS_LABELS, formatDate, formatINR } from "../../utils/format";
 import AreaCard from "./AreaCard";
+import { LevelLine } from "../../components/strata";
 import AuditLogPanel from "../../components/AuditLogPanel";
 import MembersPanel from "./MembersPanel";
 import ProgressPanel from "./ProgressPanel";
@@ -99,10 +100,9 @@ export default function ProjectDetailPage() {
         <div><div className="muted small">Site position (GPS check)</div>
           {project.latitude != null ? `${project.latitude}, ${project.longitude} (±${project.site_radius_m} m)` : "Not set"}</div>
         <div className="info-progress">
-          <div className="muted small">Reported progress (stage status set by the site team) · verified{" "}
-            {project.verified_progress_percent ?? "–"}{project.verified_progress_percent != null && "%"} · see the Progress tab
-            for the AI estimate</div>
-          <ProgressBar value={project.progress_percent} label="Overall progress" />
+          <LevelLine verified={project.verified_progress_percent} reported={project.progress_percent} showAi={false} />
+          <div className="muted small">Verified: stages signed off by a PM or Admin. Reported: stage status set by the site team.
+            The AI estimate from photos is on the Progress tab.</div>
         </div>
       </div>
 

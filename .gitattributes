@@ -7,3 +7,5 @@
 *.ico binary
 *.apk binary
 *.xlsx binary
+*.ttf binary
+*.woff2 binary

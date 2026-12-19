@@ -173,7 +173,18 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     `EXPORT_TOO_LARGE`). PDFs print **"Rs"** (built-in fonts have no ₹). Engineers' verification PDF omits finance.
   - Frontend: Recharts (`components/charts.jsx`, no animations, empty states with reasons), `pages/reports/ReportsPage`
     (Admin/PM/Engineer), `components/states.jsx` (Loading/Empty/ErrorState/ErrorBoundary), `utils/download.js`.
-    UI tokens in `styles.css` (slate + amber); ≤900 px fold-out menu; Worker layout = header + 3 big nav buttons.
+    ≤900 px fold-out menu; Worker layout = header + 3 big nav buttons (fixed bottom bar ≤700 px).
+- **UI redesign "Strata"** (Dec 2026, frontend only, same API/permissions): tokens in `styles.css` – cement ground
+  `#eeeeea`, ink `#1b2326`, chalk blue `#2652c0` only for focus/links/AI marker, one material colour per stage
+  (`--st-<stage>`). Fonts `@fontsource-variable/anek-latin` + `anek-devanagari` (OFL, wdth axis; ₹ from Devanagari).
+  `components/strata.jsx`: `StrataMark`, `StageChip`, `StageStrata` (8 segments sized by weight, status per stage),
+  `LevelLine` (verified solid / reported hatched / AI diamond marker, dashed when manual review). Sidebar grouped
+  (`NAV_ITEMS[].group`, `navGroupsFor`), sentence-case labels. `AuthFrame` wraps login/register. Rules: no gradients,
+  glass, pill badges, all-caps labels; radii 3/6 px; badges = colour mark + words. Vite proxy target can be overridden
+  with `VITE_API_TARGET` (used for screenshot runs against a scratch backend). Schedule tab folds stages with no
+  dates/status (toggle "Show all 8 stages"); dashboard merges site + authenticity queues into "Photos waiting" and
+  groups repeated activity; `utils/format.formatDateTime` treats offset-less (SQLite) times as UTC. Routes: Finance and
+  Reports are Admin/PM/Engineer, `/my-payments` any logged-in role (were wrongly inside the Admin/PM group).
   - `seed-demo` also creates finance through the normal services: budget ₹45 L split (₹42.3 L), 4 vendors "(demo)",
     12 expenses (9 approved, 2 pending, 1 rejected), RCC 105 % over budget. Nothing back-dated.
   - No new migration in Module 8. Tests read PDFs back with pypdf (tests-only dependency).
@@ -194,6 +205,9 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
   - Web build: tokens in `shared_preferences` (secure storage needs HTTPS); `mobile/tool/serve_web.py` serves
     `build/web` on the Wi-Fi (port 5181) and forwards `/api` to 127.0.0.1:5000 for "Add to Home screen".
   - Tests: `test/fake_backend.dart` replays real reply shapes; tall test screen (`tall(tester)`).
+  - Strata look (same as the website): `lib/ui/theme.dart` (`VN` tokens, stage colours, radii 3/6), `lib/ui/strata.dart`
+    (`StrataMark`, `StatusMark`, `StageStrata`, `LevelLine`); `Pill` is now a square mark + words. Anek Latin bundled as
+    static TTFs in `mobile/assets/fonts` (OFL, cut from the variable font with fontTools).
 
 ## Layout
 ```
@@ -255,7 +269,7 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 ```
 
 ## Current state (update at the end of every module)
-- Modules 1–8 complete: 257 backend, 108 frontend, 47 AI tests (3 use the real models), all passing.
+- Modules 1–8 complete: 257 backend, 111 frontend, 47 AI tests (3 use the real models), all passing.
 - Migrations: `7767ed8b245d` (users, projects, areas, stages, members) → `d22fe4419971` (site_images, comparisons)
   → `ec11875e113a` (analysis_jobs, analysis_results) → `71e3bc16f2bb` (authenticity_reports, audit_log, job kinds,
   project coordinates, phash) → `93326a7bbf52` (notifications, stage dates, viewer images, audit refs)
@@ -269,6 +283,6 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
 - Authenticity checks ≈ 0.5 s (1 MP) – 1.1 s (12 MP) per photo. Real-photo test (14 Dec 2026, 5 demo photos × 6 edits): clone 5/5, reuse 5/5, Photoshop tag noticed, **splice
   and low-quality patch 0/5**, stripped EXIF → Authentic; AI detector 0.00 on all, **not tested on AI images**.
   Results in `docs/AI_PIPELINE.md` (Module 5 §5) and `docs/DEMO.md` Q17b.
-- Mobile (Flutter) built: 20 tests (`flutter test`), `flutter analyze` clean. Flutter SDK at `D:\flutter` (not on PATH).
+- Mobile (Flutter) built: 22 tests (`flutter test`), `flutter analyze` clean. Flutter SDK at `D:\flutter` (not on PATH).
   Android Studio / SDK not installed yet → no APK built; web build checked against the real backend.
 - Next: faculty demo; mobile offline queue later – plan first, wait for approval.
