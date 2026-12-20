@@ -143,3 +143,10 @@ export const reportsApi = {
   pdf: (projectId, kind) => api.get(`/projects/${projectId}/reports/${kind}.pdf`, { responseType: "blob" }),
   exportTransactions: (params) => api.get("/finance/transactions/export", { params, responseType: "blob" }),
 };
+
+/** Ask VastuNetra - English text chat assistant (read-only, answers only from real data). */
+export const assistantApi = {
+  status: () => api.get("/assistant/status").then((r) => r.data),
+  ask: (text, { context = null, intent = null } = {}) =>
+    api.post("/assistant/ask", { text, context, intent }).then((r) => r.data),
+};

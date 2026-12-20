@@ -111,6 +111,9 @@ AI results keep their numbers; their labels ("Requires manual verification", sta
 
 ## D. AI assistant (text and voice)
 
+> **Superseded by the detailed plan in [`docs/PLAN_ASSISTANT.md`](PLAN_ASSISTANT.md)** (adds call mode; local engine
+> without a chat LLM because of the laptop's 7.8 GB RAM). The section below is the first outline.
+
 **What the user sees**
 - A "Ask VastuNetra" button (website) and a chat tab (app).
 - Type or **speak** a question in their language; get a written answer and, if wanted, a **spoken** answer.

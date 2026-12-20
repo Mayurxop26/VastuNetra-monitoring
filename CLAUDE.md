@@ -293,6 +293,12 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
   App: `VNPalette.light/dark` in `ui/theme.dart`, `VN.*` colours are getters switched by `VN.useDark()`; `VN.night`
   stays dark in both modes (login band, Worker header); `MaterialApp` rebuilt with `ValueKey(dark)`;
   `Session.setTheme` (saved on the phone + account; kept on the phone if saving fails).
-- Tests: 262 backend, 116 frontend, 25 mobile.
+- **Ask VastuNetra** (English text chat, PLAN_TEXT_CHAT): `GET /api/assistant/status`, `POST /api/assistant/ask`.
+  `services/assistant_nlu.py` (pure-Python TF-IDF over example questions + keyword rules + name matching, no model
+  download; tests may inject `AI_ASSISTANT_FACTORY`), `services/assistant_service.py` (answers from the existing
+  services as the user; fixed sentences + real values; read-only, nothing stored or audited; in-memory per-user rate
+  limit). Website `components/AssistantPanel.jsx` (drawer from the sidebar / Worker bar), app
+  `screens/assistant_screen.dart` (staff "Ask" tab, Worker big button). Hindi/Marathi, voice and Sarvam not approved.
+- Tests: 285 backend, 122 frontend, 29 mobile.
 - `docs/PLAN_V2.md`: languages, vendor types and the AI assistant are planned, **not approved** – wait for the user.
 - Next: faculty demo; mobile offline queue later – plan first, wait for approval.

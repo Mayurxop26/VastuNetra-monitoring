@@ -5,6 +5,7 @@ import '../api/vastu_api.dart';
 import '../session.dart';
 import '../ui/strata.dart';
 import '../ui/theme.dart';
+import 'assistant_screen.dart';
 import 'my_payments_screen.dart';
 import 'my_photos_screen.dart';
 import 'photo_picker.dart';
@@ -48,6 +49,24 @@ class _WorkerHomeState extends State<WorkerHome> {
     } on ApiException {
       if (mounted) setState(() => _counts = null);
     }
+  }
+
+  /// Pages named in an assistant answer.
+  bool _openPage(String page) {
+    final nav = Navigator.of(context);
+    Widget? screen = switch (page) {
+      'my_photos' => MyPhotosScreen(session: widget.session),
+      'my_payments' => MyPaymentsScreen(session: widget.session),
+      'upload' => TakePhotoScreen(session: widget.session, picker: widget.picker),
+      _ => null,
+    };
+    if (page == 'dashboard') {
+      nav.popUntil((r) => r.isFirst);
+      return true;
+    }
+    if (screen == null) return false;
+    nav.push(MaterialPageRoute(builder: (_) => screen));
+    return true;
   }
 
   Future<void> _open(Widget screen) async {
@@ -118,6 +137,13 @@ class _WorkerHomeState extends State<WorkerHome> {
                 icon: Icons.currency_rupee,
                 title: 'My payments',
                 onTap: () => _open(MyPaymentsScreen(session: widget.session)),
+              ),
+              const SizedBox(height: 12),
+              _BigButton(
+                icon: Icons.chat_bubble_outline,
+                title: 'Ask VastuNetra',
+                subtitle: 'Your photos and payments',
+                onTap: () => _open(AssistantScreen(session: widget.session, standalone: true, onOpenPage: _openPage)),
               ),
               const SizedBox(height: 26),
               Text('My photos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: VN.ink2)),

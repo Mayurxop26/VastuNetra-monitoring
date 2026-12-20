@@ -52,6 +52,12 @@ class Config:
     FINANCE_MIN_SPEND_PERCENT = float(os.getenv("FINANCE_MIN_SPEND_PERCENT", "10"))
     FINANCE_NEAR_LIMIT_PERCENT = float(os.getenv("FINANCE_NEAR_LIMIT_PERCENT", "90"))
     MAX_RECEIPT_BYTES = _int_env("MAX_RECEIPT_MB", 10) * 1024 * 1024
+    # Ask VastuNetra - English text chat assistant (read-only, answers only from real data).
+    ASSISTANT_ENABLED = os.getenv("ASSISTANT_ENABLED", "true").lower() in ("1", "true", "yes")
+    ASSISTANT_MATCH_THRESHOLD = float(os.getenv("ASSISTANT_MATCH_THRESHOLD", "0.35"))
+    ASSISTANT_CONFIRM_THRESHOLD = float(os.getenv("ASSISTANT_CONFIRM_THRESHOLD", "0.22"))
+    ASSISTANT_RATE_PER_MINUTE = _int_env("ASSISTANT_RATE_PER_MINUTE", 30)
+    AI_ASSISTANT_FACTORY = None  # tests may inject a stand-in matcher; None = the built-in matcher
 
 
 class DevelopmentConfig(Config):

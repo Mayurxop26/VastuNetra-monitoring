@@ -62,4 +62,9 @@ class VastuApi {
 
   // ----- money
   Future<Json> myPayments() async => await client.get('/finance/my-payments') as Json;
+
+  // ----- Ask VastuNetra (English text assistant; read-only, answers only from real data)
+  Future<Json> assistantStatus() async => await client.get('/assistant/status') as Json;
+  Future<Json> assistantAsk(String text, {Json? context, String? intent}) async =>
+      await client.post('/assistant/ask', {'text': text, 'context': context, 'intent': intent}) as Json;
 }

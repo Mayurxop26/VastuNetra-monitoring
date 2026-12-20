@@ -74,6 +74,8 @@ All 89 routes (prefix `/api`). Generated from the Flask URL map; details follow 
 | `/areas/<int:area_id>/stages/<stage>` | PATCH | 2 Projects |
 | `/areas/<int:area_id>/stages/<stage>/plan` | PATCH | 6 Workflow |
 | `/areas/<int:area_id>/timeline` | GET | 6 Workflow |
+| `/assistant/ask` | POST | Assistant |
+| `/assistant/status` | GET | Assistant |
 | `/audit-log` | GET | 5 Authenticity |
 | `/auth/login` | POST | 1 Auth |
 | `/auth/logout` | POST | 1 Auth |
@@ -988,3 +990,46 @@ Project, Area, Stage, Category, Description, Vendor, Labour worker, Days, Rate, 
 Status, Entered by, Approved/rejected by, Reviewed at, Review note, Receipt. CSV is UTF-8 with BOM (opens correctly in
 Excel); XLSX keeps exact decimal amounts with a ₹ number format, a frozen header row and filters.
 `422 EXPORT_TOO_LARGE` above 20 000 rows; `422 VALIDATION_ERROR` for another format.
+
+## Ask VastuNetra – English text chat assistant
+
+Read-only. Answers are built from the same services and permission checks as the pages, run as the logged-in user;
+fixed sentences filled with real values, never written by an AI. The question text is not stored or audited.
+Matching: local TF-IDF over example questions + keyword rules (`services/assistant_nlu.py`), no model download.
+Config: `ASSISTANT_ENABLED`, `ASSISTANT_MATCH_THRESHOLD` (0.35), `ASSISTANT_CONFIRM_THRESHOLD` (0.22),
+`ASSISTANT_RATE_PER_MINUTE` (30).
+
+### `GET /assistant/status` (any logged-in user)
+`{"enabled", "engine", "languages": ["en"], "read_only": true, "stores_questions": false, "suggestions": [...]}` –
+suggestions depend on the role.
+
+### `POST /assistant/ask` (any logged-in user)
+Body `{"text": "1–300 chars", "context": {"intent", "project_id", "area_id", "reuse_area"} | null, "intent": null}`.
+`context` is the previous reply's `context` (follow-ups such as "and the staircase?"); `intent` is sent after the
+user answers **Yes** to "Did you mean …?" (one of the question types below).
+
+Reply:
+```json
+{"answer": "RCC/Structure: spent ₹3,05,000.00 of ₹2,90,000.00 (105.2%) – over budget; waiting ₹0.00.",
+ "lines": [], "note": null, "intent": "stage_spend", "score": 1.0, "understood": "spending on a stage or category",
+ "project": {"id": 1, "name": "Sai Residency"}, "area": null,
+ "sources": ["Finance budget vs actual (spent = approved only)"],
+ "link": {"page": "finance", "project_id": 1, "label": "Open Finance"},
+ "confirm": null, "choices": [], "context": {"intent": "stage_spend", "project_id": 1, "area_id": null}}
+```
+- `confirm: {"intent", "question"}` when the match is unsure ("Did you mean …?"); `choices: [{"label", "context"|"text"}]`
+  when a project must be picked; `intent: "unknown"` with suggestions when the question is not understood.
+- `link.page`: `dashboard`, `projects`, `project`, `photo`, `upload`, `ai_verification`, `review`, `authenticity`,
+  `my_photos`, `finance`, `my_payments`, `reports`, `users` (+ `project_id`, `area_id`, `image_id`, `tab`);
+  `auto: true` for "open …" questions.
+- Question types: `help`, `greeting`, `thanks`, `project_progress`, `area_stage`, `area_ai`, `delays`,
+  `photos_waiting`, `suspicious_photo`, `my_photos`, `my_payments`, `budget_summary`, `stage_spend`,
+  `expense_approvals`, `open_page`.
+- Permissions: Workers only their own photos, payments and photo verdicts; budget, spending and approvals only for
+  effective PM/Admin of the project; non-member projects are never named. Refusals are normal 200 replies that start
+  with "Sorry".
+- AI figures keep their confidence and say "Requires manual verification" when the result needs review.
+
+Errors: `422 VALIDATION_ERROR` (empty / >300 chars / unknown intent), `429 RATE_LIMITED`,
+`503 ASSISTANT_DISABLED`, `401` without login.
+

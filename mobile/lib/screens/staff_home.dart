@@ -7,6 +7,8 @@ import '../ui/strata.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'ai_verification_screen.dart';
+import 'assistant_screen.dart';
+import 'my_payments_screen.dart';
 import 'my_photos_screen.dart';
 import 'photo_picker.dart';
 import 'review_inbox_screen.dart';
@@ -26,12 +28,35 @@ class StaffHome extends StatefulWidget {
 class _StaffHomeState extends State<StaffHome> {
   int _tab = 0;
 
+  /// Pages named in an assistant answer: switch tab or open the screen. Pages only on the website -> false.
+  bool _openPage(String page) {
+    void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    switch (page) {
+      case 'projects' || 'project' || 'dashboard':
+        setState(() => _tab = 0);
+      case 'review':
+        setState(() => _tab = 1);
+      case 'ai_verification':
+        setState(() => _tab = 2);
+      case 'my_photos':
+        push(MyPhotosScreen(session: widget.session));
+      case 'my_payments':
+        push(MyPaymentsScreen(session: widget.session));
+      case 'upload':
+        push(TakePhotoScreen(session: widget.session, picker: widget.picker));
+      default:
+        return false;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
       _ProjectsTab(session: widget.session, picker: widget.picker),
       ReviewInboxScreen(session: widget.session),
       AiVerificationScreen(session: widget.session, picker: widget.picker),
+      AssistantScreen(session: widget.session, onOpenPage: _openPage),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -70,6 +95,7 @@ class _StaffHomeState extends State<StaffHome> {
           NavigationDestination(icon: Icon(Icons.domain_outlined), label: 'Projects'),
           NavigationDestination(icon: Icon(Icons.fact_check_outlined), label: 'To review'),
           NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'AI verification'),
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Ask'),
         ],
       ),
     );

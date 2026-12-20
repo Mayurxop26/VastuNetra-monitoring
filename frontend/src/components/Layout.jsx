@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_LABELS, ROLES, navGroupsFor } from "../utils/roles";
+import AssistantPanel from "./AssistantPanel";
 import { CameraIcon, PhotosIcon, RupeeIcon } from "./icons";
 import { ErrorBoundary } from "./states";
 import { StrataMark } from "./strata";
@@ -22,6 +23,13 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const closeAsk = useCallback(() => setAskOpen(false), []);
+  const askButton = (cls) => (
+    <button type="button" className={cls} aria-haspopup="dialog" aria-label="Ask VastuNetra" onClick={() => setAskOpen(true)}>
+      <span className="ask-mark" aria-hidden="true">?</span><span>Ask<span className="ask-long"> VastuNetra</span></span>
+    </button>
+  );
   useEffect(() => setMenuOpen(false), [location.pathname, location.search]);
 
   const handleLogout = async () => {
@@ -35,6 +43,7 @@ export default function Layout() {
         <header className="worker-bar">
           <Brand className="worker-brand" />
           <span className="worker-name">{user.name}</span>
+          {askButton("btn btn-light btn-sm ask-open")}
           <ThemeSwitch simple />
           <button className="btn btn-light btn-sm" onClick={handleLogout}>Log out</button>
         </header>
@@ -46,6 +55,7 @@ export default function Layout() {
         <main className="worker-main">
           <ErrorBoundary><Outlet /></ErrorBoundary>
         </main>
+        <AssistantPanel open={askOpen} onClose={closeAsk} />
       </div>
     );
   }
@@ -69,6 +79,7 @@ export default function Layout() {
             </div>
           ))}
         </nav>
+        {askButton("ask-open ask-open-rail")}
         <div className="sidebar-user">
           <div className="sidebar-user-name">{user.name}</div>
           <div className="sidebar-role">{ROLE_LABELS[user.role]}</div>
@@ -79,6 +90,7 @@ export default function Layout() {
       <main className="content">
         <ErrorBoundary><Outlet /></ErrorBoundary>
       </main>
+      <AssistantPanel open={askOpen} onClose={closeAsk} />
     </div>
   );
 }
