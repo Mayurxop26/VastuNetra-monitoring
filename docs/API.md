@@ -1022,9 +1022,13 @@ Reply:
 - `link.page`: `dashboard`, `projects`, `project`, `photo`, `upload`, `ai_verification`, `review`, `authenticity`,
   `my_photos`, `finance`, `my_payments`, `reports`, `users` (+ `project_id`, `area_id`, `image_id`, `tab`);
   `auto: true` for "open …" questions.
-- Question types: `help`, `greeting`, `thanks`, `project_progress`, `area_stage`, `area_ai`, `delays`,
-  `photos_waiting`, `suspicious_photo`, `my_photos`, `my_payments`, `budget_summary`, `stage_spend`,
-  `expense_approvals`, `open_page`.
+- 34 question types: `help`, `greeting`, `thanks`, `whoami`, `project_list`, `project_details`, `area_list`, `team`,
+  `project_progress`, `area_stage`, `next_stage`, `area_ai`, `schedule`, `delays`, `due_soon`, `photos_waiting`,
+  `recent_uploads`, `rejected_photos`, `photo_count`, `suspicious_photo`, `ai_queue`, `my_photos`, `my_payments`,
+  `notifications`, `budget_summary`, `stage_spend`, `vendor_spend`, `biggest_expenses`, `spend_vs_progress`,
+  `expense_approvals`, `recent_activity`, `stage_info`, `progress_method`, `open_page`.
+  `stage_info` / `progress_method` are fixed general explanations, marked "General information".
+  Manager-only: budget, stage/vendor spend, biggest expenses, spend vs progress, approvals, recent activity.
 - Permissions: Workers only their own photos, payments and photo verdicts; budget, spending and approvals only for
   effective PM/Admin of the project; non-member projects are never named. Refusals are normal 200 replies that start
   with "Sorry".

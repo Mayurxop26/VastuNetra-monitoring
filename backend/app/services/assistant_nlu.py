@@ -81,6 +81,86 @@ INTENT_EXAMPLES: dict[str, list[str]] = {
         "anything to approve in finance", "expenses to approve", "pending bills", "how many expenses are pending",
         "unapproved expenses",
     ],
+    "project_list": [
+        "which projects am i on", "list my projects", "show my projects", "how many projects do i have",
+        "what projects are there", "my sites", "which sites do i work on", "all projects",
+    ],
+    "project_details": [
+        "when does the project end", "project end date", "when did the project start", "where is the site",
+        "project location", "who is the client", "project details", "project deadline", "how many days are left",
+                "project information", "client name", "is the project active", "when will the project be completed",
+        "completion date", "when will the house be ready",
+    ],
+    "area_list": [
+        "which areas are there", "list the areas", "how many areas does the project have", "show all areas",
+        "what rooms are in the project", "areas of the site", "name the areas",
+    ],
+    "team": [
+        "who is on the team", "who is the project manager", "who is the site engineer", "team members",
+        "who works on this project", "list the workers", "project members", "who is my manager", "members of the site",
+    ],
+    "next_stage": [
+        "what is the next stage", "what comes next in the kitchen", "next work for the staircase",
+        "what should we do next", "what is next after brickwork", "upcoming stage", "next step for the area",
+    ],
+    "schedule": [
+        "when is plastering planned", "planned dates", "schedule of the kitchen", "when will painting start",
+        "when should brickwork finish", "planned start date", "planned end date", "timeline of the area",
+        "show the schedule", "when is the slab due",
+    ],
+    "due_soon": [
+        "what is due this week", "what starts this week", "upcoming work", "what is planned for next week",
+        "what has to finish soon", "deadlines this week", "work due soon", "what is coming up",
+    ],
+    "recent_uploads": [
+        "latest photos", "recent uploads", "what was uploaded today", "newest photos", "last photo uploaded",
+        "who uploaded photos recently", "new photos from site", "recent site photos",
+        "what photos were uploaded today", "photos uploaded this week",
+    ],
+    "rejected_photos": [
+        "which photos were rejected", "rejected photos", "photos sent back", "flagged images list",
+        "photos that need retake on site", "why was the photo rejected", "how many photos were rejected",
+    ],
+    "photo_count": [
+        "how many photos were uploaded", "total photos", "photo count", "number of photos",
+        "how many images do we have", "photos per area", "photo statistics", "how many approved photos",
+    ],
+    "ai_queue": [
+        "is the ai worker running", "photos waiting for ai", "ai analysis pending", "is analysis stuck",
+        "how many analyses are queued", "ai queue", "has the ai finished", "pending ai jobs",
+    ],
+    "notifications": [
+        "any notifications", "my notifications", "unread notifications", "what alerts do i have",
+        "do i have new messages", "show my alerts", "anything new for me",
+    ],
+    "vendor_spend": [
+        "how much did we pay the vendor", "spending by vendor", "vendor payments", "which vendor got the most money",
+        "list the vendors", "top vendors", "how much was paid to the supplier", "supplier payments",
+    ],
+    "biggest_expenses": [
+        "biggest expenses", "largest bills", "top expenses", "most expensive item", "highest payments",
+        "where is most money going", "costliest purchases",
+    ],
+    "spend_vs_progress": [
+        "is spending in line with progress", "spending vs progress", "are we spending too fast",
+        "money spent compared to work done", "is the cost matching the progress", "spend gap",
+    ],
+    "recent_activity": [
+        "what happened today", "recent activity", "latest changes", "what changed recently", "activity log",
+        "who did what today", "audit trail", "recent actions on the project",
+    ],
+    "stage_info": [
+        "what are the eight stages", "list the construction stages", "stage weights", "what is the order of stages",
+        "how much is each stage worth", "explain the stages", "what stages does vastunetra track",
+    ],
+    "progress_method": [
+        "how is progress calculated", "what is verified progress", "what is reported progress",
+        "how does the ai estimate work", "what does confidence mean", "how does the authenticity check work",
+        "difference between verified and reported", "why requires manual verification", "how does the ai work",
+    ],
+    "whoami": [
+        "who am i", "who am i logged in as", "logged in as", "what is my role", "which account is this", "am i a manager", "my role", "what is my name",
+    ],
     "open_page": [
         "open finance", "go to reports", "take me to upload", "open upload page", "show the finance page",
         "open my payments", "go to review", "open projects", "open ai verification", "go to dashboard",
@@ -103,6 +183,25 @@ INTENT_LABELS = {
     "stage_spend": "spending on a stage or category",
     "expense_approvals": "expenses waiting for approval",
     "open_page": "opening a page",
+    "project_list": "your projects",
+    "project_details": "project details",
+    "area_list": "the areas of a project",
+    "team": "the project team",
+    "next_stage": "the next stage of an area",
+    "schedule": "planned stage dates",
+    "due_soon": "work due soon",
+    "recent_uploads": "recent photos",
+    "rejected_photos": "rejected photos",
+    "photo_count": "photo counts",
+    "ai_queue": "the AI analysis queue",
+    "notifications": "your notifications",
+    "vendor_spend": "spending by vendor",
+    "biggest_expenses": "the biggest expenses",
+    "spend_vs_progress": "spending vs progress",
+    "recent_activity": "recent activity",
+    "stage_info": "the construction stages",
+    "progress_method": "how figures are calculated",
+    "whoami": "your account",
 }
 INTENTS = tuple(INTENT_EXAMPLES)
 
@@ -281,6 +380,28 @@ def keyword_rules(text: str, stage: str | None, category: str | None, page: str 
         return "expense_approvals"
     if words & SPEND_WORDS and (stage or category):
         return "stage_spend"
+    norm_text = normalize(text)
+    if re.match(r"^(who am i|whoami|what is my role|what's my role|my role)\b", norm_text):
+        return "whoami"
+    if re.match(r"^(how (does|do|is|are)|what does|what do|explain how|why does)\b", norm_text) and \
+            words & {"calculated", "calculate", "work", "works", "mean", "means", "computed", "decided", "check",
+                     "checked", "measured"}:
+        return "progress_method"
+    if words & {"worker", "queue", "queued", "running", "stuck", "jobs", "job"} and words & {"ai", "analysis",
+                                                                                         "analyses"}:
+        return "ai_queue"
+    if re.match(r"^who (is|are)\b", norm_text) and words & {"pm", "manager", "managers", "engineer", "engineers",
+                                                             "worker", "workers", "team", "members", "member",
+                                                             "labour", "staff"}:
+        return "team"
+    if re.match(r"^(what is|what's|whats|explain|define|meaning of) (the )?[a-z ]{3,20}\??$", normalize(text)) \
+            and stage and not words & {"status", "progress", "done", "finished", "complete", "spent", "cost"} \
+            and not re.search(r" (in|of|at|for) ", normalize(text)):
+        return "stage_info"
+    if words & {"when", "planned", "schedule", "due", "deadline"} and stage and not words & {"spent", "cost"}:
+        return "schedule"
+    if words & {"vendor", "vendors", "supplier", "suppliers"}:
+        return "vendor_spend"
     if words & {"fake", "genuine", "suspicious", "suspect", "manipulated", "authentic", "authenticity", "generated",
                 "edited", "flagged", "tampered"}:
         return "suspicious_photo"

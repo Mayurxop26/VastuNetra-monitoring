@@ -299,6 +299,8 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
   services as the user; fixed sentences + real values; read-only, nothing stored or audited; in-memory per-user rate
   limit). Website `components/AssistantPanel.jsx` (drawer from the sidebar / Worker bar), app
   `screens/assistant_screen.dart` (staff "Ask" tab, Worker big button). Hindi/Marathi, voice and Sarvam not approved.
-- Tests: 285 backend, 122 frontend, 29 mobile.
+- Assistant has 34 question types (list in `docs/API.md`); new ones need examples in `INTENT_EXAMPLES`, an
+  `a_<intent>` method and a labelled test question.
+- Tests: 292 backend, 122 frontend, 29 mobile.
 - `docs/PLAN_V2.md`: languages, vendor types and the AI assistant are planned, **not approved** – wait for the user.
 - Next: faculty demo; mobile offline queue later – plan first, wait for approval.

@@ -7,10 +7,13 @@ from test_finance import PROJECT, add, approve, created, fin, set_budget  # noqa
 from test_images import make_image, site, tmp_uploads, upload  # noqa: F401 - fixtures
 from test_workflow import run_jobs
 
+from datetime import timedelta
+
 from app.extensions import db
 from app.models import (AnalysisResult, AreaStage, AuditLog, AuthenticityReport, FinanceTransaction, Notification,
-                        Project, ProjectMember, SiteArea, SiteImage)
+                        Project, ProjectMember, SiteArea, SiteImage, User)
 from app.services import assistant_nlu, assistant_service, progress_service
+from app.utils.time import site_today, utcnow
 
 
 @pytest.fixture(autouse=True)
@@ -65,7 +68,7 @@ def test_help_differs_by_role(client, site):  # noqa: F811
     pm = ask(client, site["h"]["pm"], "what can I ask?")
     worker = ask(client, site["h"]["worker"], "what can I ask?")
     assert pm["intent"] == worker["intent"] == "help"
-    assert any("budget" in line for line in pm["lines"])
+    assert any("budget" in line for line in pm["lines"]) and any("Schedule" in line for line in pm["lines"])
     assert not any("budget" in line for line in worker["lines"])
 
 
@@ -291,3 +294,151 @@ def test_matcher_accuracy_on_labelled_questions():
         got = assistant_nlu.keyword_rules(q, stage, category, page) or m.scores(q)[0][0]
         right += got == want
     assert right / len(LABELLED) >= 0.95, right
+
+
+# --------------------------------------------------- more question types ----
+
+def plan(client, site, stage, start, end, who="pm"):
+    r = client.patch(f"/api/areas/{site['aid']}/stages/{stage}/plan", headers=site["h"][who],
+                     json={"planned_start": start, "planned_end": end})
+    assert r.status_code == 200, r.get_json()
+
+
+def test_project_list_details_areas_and_team(client, site):  # noqa: F811
+    r = ask(client, site["h"]["worker"], "which projects am i on")
+    name = db.session.get(Project, site["pid"]).name
+    assert r["answer"] == "You are on 1 project:" and r["lines"][0].startswith(name)
+    assert ask(client, site["h"]["outsider"], "list my projects")["answer"] == "You are not a member of any project yet."
+    d = ask(client, site["h"]["eng"], "when does the project end")
+    assert d["intent"] == "project_details" and any(l.startswith("Client:") for l in d["lines"])
+    assert not any("Budget" in l for l in d["lines"])                    # engineers: no budget
+    assert any("Budget" in l for l in ask(client, site["h"]["pm"], "project details")["lines"])
+    a = ask(client, site["h"]["eng"], "which areas are there")
+    assert a["answer"] == f"{name} has 1 area:" and a["lines"][0].startswith("Bedroom 1")
+    t = ask(client, site["h"]["eng"], "who is the project manager")
+    assert t["intent"] == "team" and any(l.startswith("Project manager:") for l in t["lines"])
+    assert ask(client, site["h"]["worker"], "who is on the team")["answer"].startswith("Sorry")
+
+
+def test_schedule_next_stage_and_due_soon(client, site):  # noqa: F811
+    today = site_today()
+    plan(client, site, "plastering", (today + timedelta(days=3)).isoformat(), (today + timedelta(days=10)).isoformat())
+    s = ask(client, site["h"]["eng"], "when is plastering planned in bedroom 1")
+    assert s["intent"] == "schedule"
+    assert s["answer"] == "Bedroom 1: Plastering is planned." or "Plastering:" in everything(s)
+    assert ask(client, site["h"]["eng"], "when is painting planned")["answer"].startswith("No planned dates")
+    n = ask(client, site["h"]["eng"], "what is the next stage for bedroom 1")
+    assert n["answer"] == "Bedroom 1: next is Excavation, no planned date yet."
+    due = ask(client, site["h"]["eng"], "what is due this week")
+    assert due["answer"] == "1 stage due in the next 7 days:" and "Plastering should start" in due["lines"][0]
+
+
+def test_photo_answers_and_ai_queue(client, site):  # noqa: F811
+    upload(client, site, current=make_image(), previous=make_image())
+    q = ask(client, site["h"]["eng"], "is the ai worker running")
+    assert q["intent"] == "ai_queue" and "Queued: 3" in q["lines"] and "start the AI worker" in q["note"]
+    run_jobs()
+    assert "Queued: 0" in ask(client, site["h"]["eng"], "ai queue")["lines"]
+    c = ask(client, site["h"]["eng"], "how many photos were uploaded")
+    assert c["answer"] == "2 photos in total." and "By area: Bedroom 1 2" in c["lines"]
+    rec = ask(client, site["h"]["pm"], "latest photos")
+    assert rec["intent"] == "recent_uploads" and len(rec["lines"]) == 2
+    assert ask(client, site["h"]["pm"], "which photos were rejected")["answer"] == "No photos have been rejected."
+    img = SiteImage.query.order_by(SiteImage.id.desc()).first()
+    r = client.post(f"/api/images/{img.id}/review", headers=site["h"]["pm"],
+                    json={"decision": "rejected", "note": "Blurred, take again"})
+    assert r.status_code == 200, r.get_json()
+    rej = ask(client, site["h"]["pm"], "show rejected photos")
+    assert rej["answer"] == "1 photo was rejected:" and "Blurred, take again" in rej["lines"][0]
+    # workers are sent to their own photos
+    assert ask(client, site["h"]["worker"], "how many photos were uploaded")["intent"] == "my_photos"
+
+
+def test_vendor_biggest_expenses_and_spend_gap(client, fin):  # noqa: F811
+    v = client.post("/api/vendors", headers=fin["h"]["pm"], json={"name": "Shree Cement Traders"}).get_json()["vendor"]
+    for amount in ("40000.00", "15000.00"):
+        approve(client, fin, created(client, fin, amount=amount, vendor_id=str(v["id"]))["id"])
+    approve(client, fin, created(client, fin, amount="90000.00", description="Steel bars")["id"])
+    r = ask(client, fin["h"]["pm"], "spending by vendor")
+    assert r["lines"] == ["Shree Cement Traders: ₹55,000.00 (2 payments)"]
+    one = ask(client, fin["h"]["pm"], "how much did we pay shree cement")
+    assert one["answer"] == "Shree Cement Traders: ₹55,000.00 approved in 2 payments."
+    big = ask(client, fin["h"]["pm"], "biggest expenses")
+    assert big["lines"][0].startswith("₹90,000.00 – Steel bars")
+    gap = ask(client, fin["h"]["pm"], "is spending in line with progress")
+    assert gap["intent"] == "spend_vs_progress" and gap["note"]
+    for q in ("spending by vendor", "biggest expenses", "is spending in line with progress"):
+        assert ask(client, fin["h"]["eng"], q)["answer"].startswith("Sorry")
+
+
+def test_activity_notifications_and_whoami(client, site):  # noqa: F811
+    upload(client, site, current=make_image(), previous=make_image())
+    act = ask(client, site["h"]["pm"], "recent activity")
+    assert act["answer"] == "Latest activity:" and any("uploaded a photo" in l for l in act["lines"])
+    assert ask(client, site["h"]["eng"], "recent activity")["answer"].startswith("Sorry")
+    n = ask(client, site["h"]["eng"], "any notifications")
+    assert n["intent"] == "notifications"
+    eng = User.query.filter_by(role="site_engineer").first()
+    titles = [x.title for x in Notification.query.filter_by(user_id=eng.id).order_by(Notification.id.desc())]
+    if titles:
+        assert n["answer"].startswith("Your latest notifications") and titles[0] in n["lines"][0]
+        assert len(n["lines"]) == min(5, len(titles)) and n["note"] == "From the last 14 days."
+    else:
+        assert n["answer"] == "You have no notifications from the last 14 days."
+    # read or not, they are still listed (nothing on the website marks them read)
+    Notification.query.filter_by(user_id=eng.id).update({"read_at": utcnow()})
+    db.session.commit()
+    assert ask(client, site["h"]["eng"], "any notifications")["answer"] == n["answer"]
+    me = ask(client, site["h"]["worker"], "who am i")
+    assert me["answer"].endswith("logged in as Worker.")
+
+
+def test_general_explanations_are_marked_as_general(client, site):  # noqa: F811
+    s = ask(client, site["h"]["worker"], "what is plastering")
+    assert s["intent"] == "stage_info" and s["answer"].startswith("Plastering (stage 5 of 8)")
+    assert s["note"] == "General information, not data from your project."
+    all_stages = ask(client, site["h"]["eng"], "list the construction stages")
+    assert len(all_stages["lines"]) == 8 and all_stages["lines"][0] == "1. Excavation – 5%"
+    m = ask(client, site["h"]["eng"], "what does ai confidence mean")
+    assert m["intent"] == "progress_method" and any("Requires manual verification" in l for l in m["lines"])
+    assert ask(client, site["h"]["eng"], "how is progress calculated")["answer"].startswith("Progress is computed")
+
+
+NEW_LABELLED = {
+    "which projects am i working on": "project_list", "show all my sites": "project_list",
+    "when will the project be completed": "project_details", "where is this site located": "project_details",
+    "who is the client for this project": "project_details",
+    "how many areas are there": "area_list", "list all rooms": "area_list",
+    "who is the pm for sai residency": "team", "who are the workers on site": "team",
+    "what is the next stage for kitchen walls": "next_stage", "what comes next": "next_stage",
+    "when is plastering planned in kitchen walls": "schedule", "when should the slab finish": "schedule",
+    "what is planned this week": "due_soon", "anything due soon": "due_soon",
+    "show recent photos": "recent_uploads", "what photos were uploaded today": "recent_uploads",
+    "show rejected photos": "rejected_photos", "which photos got rejected": "rejected_photos",
+    "how many photos are there": "photo_count", "total number of photos": "photo_count",
+    "is the ai worker working": "ai_queue", "are any analyses pending": "ai_queue",
+    "do i have notifications": "notifications", "any new alerts": "notifications",
+    "how much did we pay to the cement supplier": "vendor_spend", "which vendor was paid most": "vendor_spend",
+    "what are the biggest expenses": "biggest_expenses", "most expensive purchases": "biggest_expenses",
+    "is our spending in line with progress": "spend_vs_progress",
+    "are we spending too much compared to work done": "spend_vs_progress",
+    "what happened recently": "recent_activity", "show the activity log": "recent_activity",
+    "what is plastering": "stage_info", "list all construction stages": "stage_info",
+    "what are stage weights": "stage_info",
+    "how is the progress calculated": "progress_method", "what does ai confidence mean": "progress_method",
+    "how does the fake photo check work": "progress_method",
+    "who am i logged in as": "whoami", "what is my role": "whoami",
+}
+
+
+def test_matcher_accuracy_on_new_question_types():
+    m = assistant_nlu.IntentMatcher()
+    right = 0
+    for q, want in NEW_LABELLED.items():
+        stage = assistant_nlu.find_keyed(q, assistant_nlu.STAGE_WORDS)
+        category = assistant_nlu.find_keyed(q, assistant_nlu.CATEGORY_WORDS)
+        page = assistant_nlu.find_keyed(q, assistant_nlu.PAGES)
+        got = assistant_nlu.keyword_rules(q, stage, category, page) or m.scores(q)[0][0]
+        right += got == want
+    assert right / len(NEW_LABELLED) >= 0.95, right
+    assert set(NEW_LABELLED.values()) | set(LABELLED.values()) == set(assistant_nlu.INTENTS) - {"open_page"} | {"open_page"}

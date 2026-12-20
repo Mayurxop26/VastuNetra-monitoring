@@ -122,8 +122,23 @@ Phone and laptop on the same Wi-Fi; backend started with `flask run --host 0.0.0
   "Requires manual verification", authenticity reasons; approve is blocked while the PM authenticity check is pending.
 - *AI verification* tab: previous + current photo → the real AI result on the phone.
 
+### 11. Ask VastuNetra – the chat assistant – 2 min
+Website: **Ask VastuNetra** button at the bottom of the sidebar (phone app: **Ask** tab; Worker: big button).
+Ask these in order, logged in as the **demo PM** (answers are the live demo figures):
+1. **"What can I ask?"** – the list for this role (34 question types in total; Workers 17, Engineers 26).
+2. **"Project progress"** – verified 11.2 %, reported 25.6 %, AI estimate 56.8 % with **"Requires manual
+   verification"** (lowest confidence 55 %). Point at *Understood:* and *From:* under the answer.
+3. **"What stage is kitchen walls at?"** then **"and the staircase?"** – the follow-up keeps the question.
+4. **"How much was spent on RCC?"** – ₹3,05,000 of ₹2,90,000 (105.2 %), over budget – same figure as Finance.
+5. **"Why was a photo marked suspicious?"** – the real reasons from the authenticity checks.
+6. **"Spending by vendor"** or **"What is due this week?"** (the second depends on the demo date).
+7. **"Approve all expenses"** – it only lists the 2 expenses waiting for approval; it cannot approve anything
+   (read-only – approving stays a button on the Finance page).
+8. Log in as the **demo Engineer** and ask **"What is the budget?"** – refused: same permissions as the pages.
+Optional: on the phone, use the keyboard's 🎤 button to speak a question into the Ask box (Android voice typing).
+
 ### Closing line
-"All eight modules are complete and tested – 385 automated tests across backend, frontend and AI. Every AI
+"All eight modules are complete and tested – about 490 automated tests across backend, frontend, AI and the mobile app. Every AI
 number carries a confidence score, nothing low-confidence is shown without 'Requires manual verification', and only
 people change the official progress. Next would be the offline upload queue for the mobile app and measuring
 accuracy on labelled Indian site photos."
@@ -379,3 +394,38 @@ their photos, see their payments. Big buttons and no menus reduce mistakes; they
 The API is stateless (JWT), so several API servers can run behind a load balancer; the AI worker can run several
 copies (jobs are claimed one at a time from the queue) or move to a GPU machine; files can move to cloud storage by
 adding one `StorageService` class; PostgreSQL handles the data volume of a construction company easily.
+
+---
+
+## Likely viva questions (Ask VastuNetra chat assistant)
+
+**Q37. Is this ChatGPT? Which AI model does it use?**
+No large language model and no online API. A small, fully local matcher (TF-IDF over written example questions
+plus keyword rules) decides which of 34 question types was asked; it needs no download and answers in well under a
+second on the laptop. The project rule is "no paid AI APIs, local inference only".
+
+**Q38. How do you stop it from inventing numbers?**
+It never writes facts itself. Every answer is a fixed sentence filled with values from the same services the pages
+use (progress roll-up, finance summary, review inbox …). Each answer shows *Understood:* (what it matched) and
+*From:* (where the numbers came from). If it is unsure it asks "Did you mean …?"; if it does not understand it says
+so and shows suggestions.
+
+**Q39. Can a Worker get finance data by asking the chatbot?**
+No. Questions run as the logged-in user through the same permission checks as the website: Workers only get their
+own photos and payments, budgets only go to the project's PM or Admin, and projects you are not a member of are
+never named. Tests ask every question type as every role and check that nothing leaks.
+
+**Q40. Can it change anything, e.g. approve an expense?**
+No – it is read-only by design. A test asks "approve all expenses", "mark every stage verified" and "delete the
+project" as every role and checks that no row in the database changed. Questions are not stored.
+
+**Q41. How accurate is it?**
+On our labelled test set of 82 English questions (two per question type, including typos such as "progres of the
+projct") it chooses the right question type for all 82. That is our own test set, so the honest next step is
+questions typed by new users. Unclear questions get "Did you mean …?" instead of a guess.
+
+**Q42. What about Hindi, Marathi and voice?**
+Planned, not built: `docs/PLAN_TEXT_CHAT.md` (languages) and `docs/PLAN_ASSISTANT.md` (voice and a hands-free call
+mode with local speech models). Today a worker can already speak a question with the phone keyboard's microphone.
+A real phone-call bot would need a paid telephony service and an online server – listed as future scope.
+
