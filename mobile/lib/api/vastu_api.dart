@@ -28,6 +28,9 @@ class VastuApi {
   // ----- photos
   Future<Json> imageRules() async => await client.get('/images/rules') as Json;
 
+  /// The photo a new photo of this area is compared with: {image: {...} | null, reason}.
+  Future<Json> baseline(int areaId) async => await client.get('/areas/$areaId/baseline') as Json;
+
   /// Upload a current photo (and optionally the previous one) to an area. Returns
   /// {images, comparison, comparison_reason, paired_with, warnings}.
   Future<Json> upload(int areaId,

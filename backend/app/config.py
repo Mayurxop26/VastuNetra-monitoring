@@ -40,6 +40,9 @@ class Config:
     # Module 4 - AI analysis. Model ids / threshold are read by vastunetra_ai.config from env.
     # Site photos must carry GPS coordinates in their EXIF; photos without them are refused.
     REQUIRE_PHOTO_GPS = os.getenv("REQUIRE_PHOTO_GPS", "true").lower() in ("1", "true", "yes")
+    # The "previous" photo of a comparison always comes from the database (latest approved photo of the area).
+    # An uploaded previous photo is refused unless this is on (seed-demo turns it on for its own photo pairs only).
+    ALLOW_UPLOADED_PREVIOUS = os.getenv("ALLOW_UPLOADED_PREVIOUS", "false").lower() in ("1", "true", "yes")
     AI_AUTO_ANALYSE = os.getenv("AI_AUTO_ANALYSE", "true").lower() in ("1", "true", "yes")
     AI_PIPELINE_FACTORY = None  # tests inject a stand-in; None = load the real models
     # Module 5 - authenticity checks on every uploaded photo.
@@ -72,6 +75,8 @@ class TestingConfig(Config):
     SECRET_KEY = "test-secret-key"
     JWT_SECRET_KEY = "test-jwt-secret-key-that-is-at-least-32-bytes"
     BCRYPT_ROUNDS = 4  # fast hashing in tests only
+    # Most tests build comparisons from uploaded pairs; tests of the database-only rule switch this off.
+    ALLOW_UPLOADED_PREVIOUS = True
 
 
 class ProductionConfig(Config):

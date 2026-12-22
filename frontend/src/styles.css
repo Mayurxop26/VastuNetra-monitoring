@@ -732,6 +732,10 @@ td .row-actions { justify-content: flex-end; margin-top: 0; }
 .verify-summary { margin-bottom: 0; }
 .verify-auth { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 
+.reference-photo { display: flex; flex-direction: column; gap: 0.5rem; min-height: 100%; padding: 0.8rem; border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--panel); }
+.reference-photo-label { font-weight: 600; }
+.reference-photo-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--r-1); }
+.reference-photo p { margin: 0; }
 .gps-note { margin: 0; padding: 0.55rem 0.8rem; border-left: 3px solid var(--warn); border-radius: 0; background: var(--warn-bg); color: var(--warn-ink); }
 .gps-note b { font-weight: 600; }
 

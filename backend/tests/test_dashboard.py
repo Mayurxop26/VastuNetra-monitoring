@@ -154,10 +154,12 @@ def test_real_demo_photos_pass_upload_validation(app, tmp_path):
     folder = tmp_path / "real"
     shutil.copytree(DEMO_PHOTOS, folder)
     assert app.config["REQUIRE_PHOTO_GPS"] is True
+    app.config["ALLOW_UPLOADED_PREVIOUS"] = False                       # the real setting
     summary = demo_seed.seed_demo(folder, "Demo-pass-123")             # the real demo photos have no GPS
     assert len(summary["uploads"]) == 2
     assert all(img.captured_at is not None and img.exif_json for img in SiteImage.query)
     assert app.config["REQUIRE_PHOTO_GPS"] is True                      # rule back on after the seed
+    assert app.config["ALLOW_UPLOADED_PREVIOUS"] is False               # pairs only during the seed
 
 
 def test_photo_files_revalidate_with_etag(client, site):  # noqa: F811

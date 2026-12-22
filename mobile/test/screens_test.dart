@@ -259,12 +259,17 @@ void main() {
   });
 
   group('AI verification', () {
-    testWidgets('needs both photos, then polls until the real result arrives', (tester) async {
+    testWidgets('compares the camera photo with the database photo, then polls until the real result arrives', (tester) async {
       tall(tester);
       final backend = FakeBackend()
         ..json('GET /api/projects', projectsReply)
         ..json('GET /api/projects/1', projectReply)
         ..json('GET /api/projects/meta', metaReply)
+        ..json('GET /api/areas/11/baseline', {
+          'image': {'id': 1, 'stage': 'foundation', 'stage_label': 'Foundation', 'uploaded_at': '2026-12-01T10:00:00',
+              'thumbnail_url': '/api/images/1/thumbnail'},
+          'reason': null,
+        })
         ..json('POST /api/areas/11/images', {
           'images': [],
           'comparison': {
@@ -285,8 +290,13 @@ void main() {
         return http.Response(jsonEncode(body), 200);
       };
       final session = await loggedInSession(backend, user(roleProjectManager));
+      final picks = <bool>[];
+      Future<UploadFile?> recordingPicker({required bool camera}) async {
+        picks.add(camera);
+        return fakePicker(camera: camera);
+      }
       await tester.pumpWidget(app(AiVerificationScreen(
-          session: session, picker: fakePicker, pollEvery: const Duration(milliseconds: 10), workerHintAfter: Duration.zero)));
+          session: session, picker: recordingPicker, pollEvery: const Duration(milliseconds: 10), workerHintAfter: Duration.zero)));
       await tester.pumpAndSettle();
 
       expect(find.text('Choose the area'), findsOneWidget);
@@ -298,14 +308,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('RCC/Structure').last);
       await tester.pumpAndSettle();
-      expect(find.text('Add the previous image to continue'), findsOneWidget);
+      expect(find.text('Take the current photo to continue'), findsOneWidget);
+      expect(find.text('Previous · from database'), findsOneWidget);
+      expect(find.text('Foundation · 1/12/2026'), findsOneWidget);
+      expect(find.text('Previous image'), findsNothing);              // nothing to upload for the previous side
 
-      for (final label in ['Previous image', 'Current image']) {
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Choose from gallery'));
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.text('Current image'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose from gallery'), findsNothing);
+      expect(picks, [true]);                                          // straight to the camera
       await tester.tap(find.text('Run AI verification'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 5));
@@ -321,7 +332,7 @@ void main() {
       expect(find.text('Suspicious'), findsOneWidget);
       final upload = backend.calls.singleWhere((c) => c.url.path == '/api/areas/11/images');
       final body = latin1.decode(upload.bodyBytes);
-      expect(body, contains('name="previous"'));
+      expect(body, isNot(contains('name="previous"')));
       expect(body, contains('name="current"'));
     });
 
@@ -331,6 +342,11 @@ void main() {
         ..json('GET /api/projects', projectsReply)
         ..json('GET /api/projects/1', projectReply)
         ..json('GET /api/projects/meta', metaReply)
+        ..json('GET /api/areas/11/baseline', {
+          'image': {'id': 1, 'stage': 'foundation', 'stage_label': 'Foundation', 'uploaded_at': '2026-12-01T10:00:00',
+              'thumbnail_url': '/api/images/1/thumbnail'},
+          'reason': null,
+        })
         ..json('POST /api/areas/11/images', {
           'images': [],
           'comparison': {'id': 5, 'previous_image': {'id': 1}, 'current_image': {'id': 2}},
@@ -355,18 +371,33 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Flooring').last);
       await tester.pumpAndSettle();
-      for (final label in ['Previous image', 'Current image']) {
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Take photo'));
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.text('Current image'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Run AI verification'));
       await tester.pumpAndSettle();
       expect(find.textContaining('The AI analysis failed: Model not loaded'), findsOneWidget);
       expect(find.text('Go to review'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
+  });
+
+  testWidgets('AI verification cannot run while the area has no approved photo', (tester) async {
+    tall(tester);
+    final backend = FakeBackend()
+      ..json('GET /api/projects', projectsReply)
+      ..json('GET /api/projects/1', projectReply)
+      ..json('GET /api/projects/meta', metaReply)
+      ..json('GET /api/areas/11/baseline', {'image': null, 'reason': 'No approved baseline image for this area yet.'});
+    final session = await loggedInSession(backend, user(roleSiteEngineer));
+    await tester.pumpWidget(app(AiVerificationScreen(session: session, picker: fakePicker)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<int>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ground floor slab').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No approved photo for this area yet'), findsOneWidget);
+    expect(find.text('This area needs an approved photo first'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
   });
 
   group('lists', () {

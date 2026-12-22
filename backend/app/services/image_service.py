@@ -22,6 +22,8 @@ from .storage import get_storage
 logger = logging.getLogger(__name__)
 
 NO_BASELINE_REASON = "No approved baseline image for this area yet."
+PREVIOUS_FROM_DATABASE_MESSAGE = ("Upload only the current photo. The previous photo is taken from the database: "
+                                  "the latest approved photo of this area.")
 
 # ---------------------------------------------------------------- access ----
 
@@ -196,6 +198,9 @@ def upload_images(user: User, area: SiteArea, form: dict, files: dict) -> dict:
     previous_file = files.get("previous")
     if previous_file is not None and not previous_file.filename:
         previous_file = None
+    if previous_file is not None and not current_app.config.get("ALLOW_UPLOADED_PREVIOUS", False):
+        raise APIError(PREVIOUS_FROM_DATABASE_MESSAGE, code="PREVIOUS_NOT_ALLOWED", status=422,
+                       details={"previous": [PREVIOUS_FROM_DATABASE_MESSAGE]})
 
     current = process_upload(current_file, "current")
     previous = process_upload(previous_file, "previous") if previous_file else None

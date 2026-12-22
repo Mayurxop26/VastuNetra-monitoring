@@ -60,10 +60,12 @@ Log in (second window) as **pm@demo.vastunetra.test**.
   never mix them, and an area without photos is left out of the AI average, never counted as 0."
 
 ### 3. The AI comparison (the main part) – 3 min
-*Quick way:* menu **AI Verification** → choose project, area and stage → add a previous and a current image →
-**Run AI verification**. The same page shows the AI status, the detected stage with confidence, the progress
-estimate, the before/after slider with heatmap, and the authenticity verdict of both photos. (Use photos that were
-not uploaded before: the duplicate check blocks a second copy.) The detailed walk-through:
+*Quick way:* menu **AI Verification** → choose project, area and stage. The **previous image is taken from the
+database** (the area's last approved photo – approve one in step 5 first); add only the **current** photo (with GPS)
+→ **Run AI verification**. The same page shows the AI status, the detected stage with confidence, the progress
+estimate, the before/after slider with heatmap, and the authenticity verdict of both photos.
+*Say:* "Nobody can choose an old photo to compare with – the reference is always the last approved photo."
+The detailed walk-through:
 
 Projects → Sai Residency → **Ground floor slab** → *Photos* → **Compare (slider / overlays)**.
 - **Slider** between previous (foundation) and current (steel mesh); **change heatmap** with numbered regions;
@@ -125,7 +127,8 @@ Phone and laptop on the same Wi-Fi; backend started with `flask run --host 0.0.0
   Show that the photo appears in the website's *To Review* list straight away (same backend, same database).
 - Log in as the **demo Engineer** → *To review* → open the Kitchen walls pair: before/after slider, **55 %** with
   "Requires manual verification", authenticity reasons; approve is blocked while the PM authenticity check is pending.
-- *AI verification* tab: previous + current photo → the real AI result on the phone.
+- *AI verification* tab: the previous photo comes from the database; take the current photo with the camera
+  (no gallery) → the real AI result on the phone.
 
 ### 11. Ask VastuNetra – the chat assistant – 2 min
 Website: **Ask VastuNetra** button at the bottom of the sidebar (phone app: **Ask** tab; Worker: big button).

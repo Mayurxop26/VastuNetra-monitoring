@@ -33,6 +33,8 @@ def upload_rules():
         "min_long_side": cfg["MIN_IMAGE_LONG_SIDE"],
         "min_short_side": cfg["MIN_IMAGE_SHORT_SIDE"],
         "gps_required": bool(cfg.get("REQUIRE_PHOTO_GPS", True)),
+        # False: send only the current photo; the previous one is the area's latest approved photo.
+        "previous_upload_allowed": bool(cfg.get("ALLOW_UPLOADED_PREVIOUS", False)),
     })
 
 

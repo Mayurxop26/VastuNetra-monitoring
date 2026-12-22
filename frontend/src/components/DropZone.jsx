@@ -4,8 +4,9 @@ import { checkFileBasics, checkResolution, formatBytes } from "../utils/imageChe
 /**
  * Drag-and-drop / browse / camera picker for one photo, with preview.
  * Calls onChange(file | null). `error` shows a server-side error for this file.
+ * `cameraOnly`: only the "Take photo" button – no file browsing and no drag-and-drop (site photos must be taken now).
  */
-export default function DropZone({ label, hint, file, onChange, rules, error, big = false }) {
+export default function DropZone({ label, hint, file, onChange, rules, error, big = false, cameraOnly = false }) {
   const inputId = useId();
   const cameraRef = useRef(null);
   const browseRef = useRef(null);
@@ -43,6 +44,7 @@ export default function DropZone({ label, hint, file, onChange, rules, error, bi
   const onDrop = (e) => {
     e.preventDefault();
     setDragging(false);
+    if (cameraOnly) return;
     accept(e.dataTransfer.files?.[0]);
   };
 
@@ -54,7 +56,7 @@ export default function DropZone({ label, hint, file, onChange, rules, error, bi
       <div className="dropzone-label">{label}</div>
       <div
         className={`dropzone ${dragging ? "dragging" : ""} ${shownError ? "has-error" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragOver={(e) => { e.preventDefault(); if (!cameraOnly) setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         data-testid={`dropzone-${label}`}
@@ -69,18 +71,22 @@ export default function DropZone({ label, hint, file, onChange, rules, error, bi
           </div>
         ) : (
           <div className="dropzone-empty">
-            <div className="muted">{hint || "Drag a photo here"}</div>
+            <div className="muted">{hint || (cameraOnly ? "Take the photo now" : "Drag a photo here")}</div>
             <div className="dropzone-buttons">
               <button type="button" className="btn" onClick={() => cameraRef.current?.click()}>Take photo</button>
-              <button type="button" className="btn btn-light" onClick={() => browseRef.current?.click()}>Choose file</button>
+              {!cameraOnly && (
+                <button type="button" className="btn btn-light" onClick={() => browseRef.current?.click()}>Choose file</button>
+              )}
             </div>
           </div>
         )}
         {/* capture="environment" opens the rear camera on phones */}
-        <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden
+        <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden aria-label={`${label} camera`}
                onChange={(e) => { accept(e.target.files?.[0]); e.target.value = ""; }} />
-        <input ref={browseRef} id={inputId} type="file" accept={exts} hidden aria-label={`${label} file`}
-               onChange={(e) => { accept(e.target.files?.[0]); e.target.value = ""; }} />
+        {!cameraOnly && (
+          <input ref={browseRef} id={inputId} type="file" accept={exts} hidden aria-label={`${label} file`}
+                 onChange={(e) => { accept(e.target.files?.[0]); e.target.value = ""; }} />
+        )}
       </div>
       {shownError && <div className="field-error" role="alert">{shownError}</div>}
     </div>

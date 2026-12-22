@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { analysisApi, imagesApi, projectsApi } from "../../api";
 import { errorDetails, errorMessage } from "../../api/client";
 import AnalysisPanel from "../../components/AnalysisPanel";
+import AuthImage from "../../components/AuthImage";
 import AuthenticityPanel from "../../components/AuthenticityPanel";
 import ComparisonViewer from "../../components/ComparisonViewer";
 import DropZone from "../../components/DropZone";
@@ -16,9 +17,10 @@ const ACTIVE = ["queued", "running"];
 const pct = (v) => (v === null || v === undefined ? "–" : `${Math.round(v * 100)}%`);
 
 /**
- * AI verification: upload a previous and a current photo of the same spot and see, on one page, the AI's stage
- * suggestion with its confidence, the change heatmap and the authenticity verdict of both photos. The photos go
- * through the normal upload (same checks, audit log and review flow); every result comes from the AI worker.
+ * AI verification: upload today's photo of an area; it is compared with the area's latest approved photo from the
+ * database (never a second uploaded file). One page shows the AI's stage suggestion with its confidence, the change
+ * heatmap and the authenticity verdict of both photos. The photo goes through the normal upload (same checks, audit
+ * log and review flow); every result comes from the AI worker.
  */
 export default function AiVerificationPage() {
   const [params, setParams] = useSearchParams();
@@ -30,8 +32,7 @@ export default function AiVerificationPage() {
   const [projects, setProjects] = useState([]);
   const [project, setProject] = useState(null);
   const [stage, setStage] = useState("");
-  const [previousStage, setPreviousStage] = useState("");
-  const [previous, setPrevious] = useState(null);
+  const [baseline, setBaseline] = useState(null);
   const [current, setCurrent] = useState(null);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
@@ -50,6 +51,12 @@ export default function AiVerificationPage() {
     projectsApi.get(projectId).then(setProject).catch((e) => setError(errorMessage(e)));
   }, [projectId]);
 
+  useEffect(() => {
+    setBaseline(null);
+    if (!areaId) return;
+    imagesApi.baseline(areaId).then(setBaseline).catch((e) => setError(errorMessage(e)));
+  }, [areaId]);
+
   const choose = (key, value) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
@@ -58,8 +65,10 @@ export default function AiVerificationPage() {
   };
 
   const stages = meta?.stages || [];
-  const missing = !projectId ? "Choose a project" : !areaId ? "Choose an area" : !stage ? "Choose the stage"
-    : !previous ? "Add the previous image" : !current ? "Add the current image" : "";
+  const reference = baseline?.image || null;
+  const missing = !projectId ? "Choose a project" : !areaId ? "Choose an area" : !baseline ? "Loading the reference photo"
+    : !reference ? "This area needs an approved photo first" : !stage ? "Choose the stage"
+    : !current ? "Add the current photo" : "";
   const busy = progress !== null;
   const fieldError = (name) => (fieldErrors[name] ? [].concat(fieldErrors[name]).join(" ") : "");
 
@@ -70,7 +79,8 @@ export default function AiVerificationPage() {
     setFieldErrors({});
     setProgress(0);
     try {
-      const data = await imagesApi.upload(areaId, { stage, previousStage: previousStage || stage, current, previous }, setProgress);
+      // Only the current photo is sent; the server pairs it with the latest approved photo of the area.
+      const data = await imagesApi.upload(areaId, { stage, current }, setProgress);
       setUpload(data);
     } catch (err) {
       setError(errorMessage(err));
@@ -82,7 +92,6 @@ export default function AiVerificationPage() {
 
   const startOver = () => {
     setUpload(null);
-    setPrevious(null);
     setCurrent(null);
     setError("");
   };
@@ -96,7 +105,7 @@ export default function AiVerificationPage() {
             <p className="muted small">{project?.name} · {project?.areas.find((a) => String(a.id) === areaId)?.name}</p>
           </div>
           <div className="page-actions">
-            <button type="button" className="btn btn-light" onClick={startOver}>Verify another pair</button>
+            <button type="button" className="btn btn-light" onClick={startOver}>Verify another photo</button>
             <Link to="/reviews" className="btn">Go to review</Link>
           </div>
         </div>
@@ -109,8 +118,9 @@ export default function AiVerificationPage() {
     <div className="ai-verify">
       <h1>AI verification</h1>
       <p className="muted">
-        Add a previous and a current photo of the same spot. The AI suggests the construction stage with a confidence
-        score, shows what changed, and checks whether each photo is genuine. A person still approves the result.
+        Add today's photo of an area. It is compared with the last approved photo of that area, taken from the
+        database. The AI suggests the construction stage with a confidence score, shows what changed, and checks
+        whether each photo is genuine. A person still approves the result.
       </p>
 
       <form onSubmit={submit} className="card upload-form" noValidate>
@@ -144,26 +154,18 @@ export default function AiVerificationPage() {
 
         <div className="dropzones dropzones-pair">
           <div className="dropzone-col">
-            <DropZone label="Previous image" hint="Earlier photo of the same spot" file={previous}
-                      onChange={setPrevious} rules={rules} error={fieldError("previous")} />
-            <label className="small">
-              Stage in the previous image
-              <select value={previousStage} onChange={(e) => setPreviousStage(e.target.value)}>
-                <option value="">Same as current</option>
-                {stages.map((s) => <option key={s.stage} value={s.stage}>{s.label}</option>)}
-              </select>
-            </label>
+            <ReferencePhoto areaChosen={Boolean(areaId)} baseline={baseline} />
           </div>
           <span className="pair-arrow" aria-hidden="true">→</span>
           <div className="dropzone-col">
-            <DropZone label="Current image" hint="Today's photo of the same spot" file={current}
+            <DropZone label="Current image" hint="Today's photo of the same spot" cameraOnly file={current}
                       onChange={setCurrent} rules={rules} error={fieldError("current")} />
           </div>
         </div>
 
         <Alert>{error}</Alert>
         <div className="form-actions">
-          <span className="muted small">{missing && !busy ? `${missing} to continue.` : "Ready – both photos are added."}</span>
+          <span className="muted small">{missing && !busy ? `${missing} to continue.` : "Ready – the photo will be compared with the reference."}</span>
           <button className="btn" disabled={Boolean(missing) || busy}>
             {busy ? `Uploading… ${progress ?? ""}%` : "Run AI verification"}
           </button>
@@ -176,7 +178,7 @@ export default function AiVerificationPage() {
         )}
         <div className="muted tiny">
           Allowed: {rules.allowed_extensions.join(", ")} · max {Math.round(rules.max_bytes / 1048576)} MB ·
-          at least {rules.min_long_side}x{rules.min_short_side}. The photos are saved to the project like a normal
+          at least {rules.min_long_side}x{rules.min_short_side}. The photo is saved to the project like a normal
           upload; the same photo cannot be uploaded twice.
         </div>
       </form>
@@ -184,7 +186,34 @@ export default function AiVerificationPage() {
   );
 }
 
-/** Live status and results for the uploaded pair. */
+/** The "previous" side: the area's latest approved photo from the database, or why there is none. */
+function ReferencePhoto({ areaChosen, baseline }) {
+  const image = baseline?.image;
+  return (
+    <div className="reference-photo" aria-label="Previous image from the database">
+      <div className="reference-photo-label">Previous image <span className="muted">· from the database</span></div>
+      {!areaChosen ? (
+        <p className="muted small">Choose an area to see the photo it will be compared with.</p>
+      ) : !baseline ? (
+        <p className="muted small">Loading the reference photo…</p>
+      ) : !image ? (
+        <p className="small">
+          <b>No approved photo for this area yet.</b> Upload a first photo on the Upload page and approve it in Review;
+          it then becomes the reference for AI verification.
+        </p>
+      ) : (
+        <>
+          {image.thumbnail_url && <AuthImage src={image.thumbnail_url} alt="Latest approved photo of this area" className="reference-photo-img" />}
+          <p className="small">
+            Latest approved photo · {image.stage_label} · uploaded {new Date(image.uploaded_at).toLocaleDateString("en-IN")}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Live status and results for the uploaded photo and its reference. */
 export function VerificationResult({ upload }) {
   const comparison = upload.comparison;
   const [state, setState] = useState(null);
@@ -286,7 +315,7 @@ export function VerificationResult({ upload }) {
 
       <div className="verify-auth">
         <section className="card">
-          <h2 className="card-title">Previous image</h2>
+          <h2 className="card-title">Previous image (from the database)</h2>
           <AuthenticityPanel imageId={comparison.previous_image.id} />
         </section>
         <section className="card">

@@ -71,6 +71,8 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
   - Validation: jpg/jpeg/png/webp, ≤10 MB (`MAX_IMAGE_MB`), full Pillow decode, real format must match extension, ≤50 MP, min 640×480, **GPS in EXIF required** (`REQUIRE_PHOTO_GPS`, default on; 0,0 = missing; 422 `GPS_REQUIRED`; `seed-demo` loads its GPS-less public photos with the rule off for the seed only – never invented coordinates), SHA-256 unique **system-wide** (duplicate id revealed only to members), previous ≠ current. All-or-nothing: failed uploads leave no rows or files.
   - **Original bytes are stored unmodified** (needed for Module 5 forensics). EXIF (capture time, camera, lens, software, GPS decimal, raw tags, PNG text chunks) saved in `exif_json`; `captured_at` only from EXIF, otherwise `null` – never guessed. Suspicious capture-time order is a *warning* ("Requires manual verification"), not a rejection.
   - Single photo → paired with the latest `approved` image of the same area (any stage); none → no comparison and an explicit reason.
+    **The previous photo always comes from the database** (Dec 2026): an uploaded `previous` → 422
+    `PREVIOUS_NOT_ALLOWED` unless `ALLOW_UPLOADED_PREVIOUS` (off; on in `TestingConfig` and inside `seed-demo` only).
   - Image statuses: `pending_analysis` → `analysed` (AI only, Module 4) / `flagged` / `approved` (people). Comparison statuses: `pending_analysis`, `analysed`, `failed`.
   - Areas with photos cannot be deleted (`409 AREA_HAS_IMAGES`). No image deletion yet (flag instead).
   - Pillow in the backend; OpenCV/scikit-image/PyTorch live in `ai/`.
@@ -135,8 +137,9 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
     project "Sai Residency - Demo G+1 House", 4 areas (2 with photo pairs), 2 photo pairs from `demo_photos/` (Wikimedia Commons, Khaosaming,
     CC BY-SA 3.0 – credits in `demo_photos/CREDITS.md`; photo 3 is for the live upload). Uploads via the normal
     service; never writes AI results; refuses to run twice (fresh DB to re-seed). Stage setups audited `via=demo_setup`.
-  - **AI Verification page** (`/ai-verification`, menu after Upload Photos; Admin/PM/Engineer): previous + current
-    image (both required) → normal upload → polls `GET /comparisons/<id>/analysis` (3 s; counts checks so equal
+  - **AI Verification page** (`/ai-verification`, menu after Upload Photos; Admin/PM/Engineer): shows the area's
+    latest approved photo (`GET /areas/<id>/baseline`) as "previous · from the database" + current image (needs an
+    approved photo first; app: camera only) → normal upload → polls `GET /comparisons/<id>/analysis` (3 s; counts checks so equal
     replies still re-poll) → stage, confidence, AI progress, `ComparisonViewer`, `AuthenticityPanel` ×2. Long-wait
     hint after 60 s queued. Frontend only, no new endpoint. `pages/images/AiVerificationPage.jsx`.
   - Protected images sent with ETag + `private, no-cache` (`utils/files.send_private_image`).
@@ -305,6 +308,6 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
   show a note; app warns before sending (`lib/api/photo_location.dart`, own EXIF reader, null = can't tell → server
   decides) and asks for `ACCESS_MEDIA_LOCATION`. Android's gallery may still strip GPS – use the in-app camera.
   Test images get a GPS-only EXIF by default (`make_image(exif=False)` for none).
-- Tests: 295 backend, 124 frontend, 35 mobile.
+- Tests: 298 backend, 125 frontend, 36 mobile.
 - `docs/PLAN_V2.md`: languages, vendor types and the AI assistant are planned, **not approved** – wait for the user.
 - Next: faculty demo; mobile offline queue later – plan first, wait for approval.

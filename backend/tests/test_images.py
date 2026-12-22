@@ -136,6 +136,32 @@ def test_single_upload_pairs_with_latest_approved(client, site):
     assert r["comparison"]["previous_image"]["id"] == second
 
 
+def test_uploaded_previous_photo_is_refused_and_nothing_is_saved(app, client, site, tmp_uploads):
+    app.config["ALLOW_UPLOADED_PREVIOUS"] = False                     # the real setting
+    before = SiteImage.query.count()
+    r = upload(client, site, current=make_image(), previous=make_image())
+    assert r.status_code == 422
+    err = r.get_json()["error"]
+    assert err["code"] == "PREVIOUS_NOT_ALLOWED" and "previous" in err["details"]
+    assert "taken from the database" in err["message"]
+    assert SiteImage.query.count() == before
+    assert not [p for p in tmp_uploads.rglob("*") if p.is_file()]
+
+
+def test_previous_comes_from_the_database(app, client, site):
+    app.config["ALLOW_UPLOADED_PREVIOUS"] = False
+    first = upload(client, site, current=make_image()).get_json()
+    assert first["comparison"] is None and first["comparison_reason"]  # nothing approved yet
+    first_id = first["images"][0]["id"]
+    client.patch(f"/api/images/{first_id}/status", headers=site["h"]["pm"], json={"status": "approved"})
+    base = client.get(f"/api/areas/{site['aid']}/baseline", headers=site["h"]["eng"]).get_json()
+    assert base["image"]["id"] == first_id                             # what the page shows as "previous"
+    r = upload(client, site, current=make_image()).get_json()
+    assert r["paired_with"] == "latest_approved"
+    assert r["comparison"]["previous_image"]["id"] == first_id
+    assert len(r["images"]) == 1                                      # only the current photo was stored
+
+
 def test_png_with_transparency_and_webp(client, site):
     r = upload(client, site, current=make_image("PNG", mode="RGBA"), current_name="a.png")
     assert r.status_code == 201 and r.get_json()["images"][0]["mime_type"] == "image/png"
@@ -396,6 +422,12 @@ def test_upload_rules(client, site):
     r = client.get("/api/images/rules", headers=site["h"]["worker"]).get_json()
     assert r["allowed_extensions"] == ["jpeg", "jpg", "png", "webp"]
     assert r["min_long_side"] == 640 and r["min_short_side"] == 480
+    assert r["gps_required"] is True and r["previous_upload_allowed"] is True   # tests allow pairs
+
+
+def test_upload_rules_default_refuse_previous(app, client, site):
+    app.config["ALLOW_UPLOADED_PREVIOUS"] = False
+    assert client.get("/api/images/rules", headers=site["h"]["worker"]).get_json()["previous_upload_allowed"] is False
 
 
 def test_storage_rejects_unsafe_keys(tmp_path):

@@ -137,13 +137,17 @@ def seed_demo(photos_dir: str | Path, password: str, today: date | None = None) 
         # The public demo photos have no GPS. They are loaded with the GPS rule off for this upload only
         # (never with invented coordinates); the CLI says so. Live uploads keep the rule.
         gps_rule = current_app.config.get("REQUIRE_PHOTO_GPS", True)
+        pairs_rule = current_app.config.get("ALLOW_UPLOADED_PREVIOUS", False)
         current_app.config["REQUIRE_PHOTO_GPS"] = False
+        # The demo needs ready-made photo pairs, so the seed (only) may upload a previous photo.
+        current_app.config["ALLOW_UPLOADED_PREVIOUS"] = True
         try:
             result = image_service.upload_images(
                 users["worker"], area, {"stage": current_stage, "previous_stage": previous_stage},
                 {"previous": _photo(folder, previous), "current": _photo(folder, current)})
         finally:
             current_app.config["REQUIRE_PHOTO_GPS"] = gps_rule
+            current_app.config["ALLOW_UPLOADED_PREVIOUS"] = pairs_rule
         uploads.append({"area": area_name, "comparison_id": result["comparison"]["id"],
                         "warnings": result["warnings"]})
 

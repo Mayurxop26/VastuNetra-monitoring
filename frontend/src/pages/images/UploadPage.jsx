@@ -9,7 +9,7 @@ import { useAuth } from "../../context/AuthContext";
 import { DEFAULT_RULES } from "../../utils/imageCheck";
 import { ROLES } from "../../utils/roles";
 
-/** Choose project -> area -> stage, then upload a current photo (and optionally a previous one). */
+/** Choose project -> area -> stage, then upload today's photo. It is compared with the area's latest approved photo. */
 export default function UploadPage() {
   const { user } = useAuth();
   const isWorker = user.role === ROLES.WORKER;
@@ -23,10 +23,7 @@ export default function UploadPage() {
   const [project, setProject] = useState(null);
   const [baseline, setBaseline] = useState(null);
   const [stage, setStage] = useState("");
-  const [previousStage, setPreviousStage] = useState("");
   const [current, setCurrent] = useState(null);
-  const [previous, setPrevious] = useState(null);
-  const [showPrevious, setShowPrevious] = useState(!isWorker);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -67,14 +64,10 @@ export default function UploadPage() {
     setResult(null);
     setProgress(0);
     try {
-      const data = await imagesApi.upload(
-        areaId,
-        { stage, previousStage: previous ? previousStage || stage : null, current, previous },
-        setProgress
-      );
+      // Only the current photo is sent; the previous one is the area's latest approved photo in the database.
+      const data = await imagesApi.upload(areaId, { stage, current }, setProgress);
       setResult(data);
       setCurrent(null);
-      setPrevious(null);
     } catch (err) {
       setError(errorMessage(err));
       setFieldErrors(errorDetails(err));
@@ -127,43 +120,26 @@ export default function UploadPage() {
                   <AuthImage src={baseline.image.thumbnail_url} alt="Baseline" className="baseline-thumb" />
                 )}
                 <span>
-                  A single photo will be compared with the last approved photo
+                  Your photo will be compared with the last approved photo of this area
                   ({baseline.image.stage_label}, uploaded {new Date(baseline.image.uploaded_at).toLocaleDateString("en-IN")}).
                 </span>
               </>
             ) : (
-              <span>{baseline.reason} A single photo will be saved without a comparison.</span>
+              <span>
+                No approved photo for this area yet. This photo is saved without a comparison and becomes the reference
+                once it is approved.
+              </span>
             )}
           </div>
         )}
 
-        <div className={`dropzones ${showPrevious ? "dropzones-pair" : ""}`}>
-          {showPrevious && (
-            <div className="dropzone-col">
-              <DropZone label="Previous photo (optional)" hint="Earlier photo of the same spot" file={previous}
-                        onChange={setPrevious} rules={rules} error={fieldError("previous")} />
-              {previous && (
-                <label className="small">
-                  Stage in previous photo
-                  <select value={previousStage} onChange={(e) => setPreviousStage(e.target.value)}>
-                    <option value="">Same as current</option>
-                    {stages.map((s) => <option key={s.stage} value={s.stage}>{s.label}</option>)}
-                  </select>
-                </label>
-              )}
-            </div>
-          )}
-          {showPrevious && <span className="pair-arrow" aria-hidden="true">→</span>}
+        <div className="dropzones">
           <div className="dropzone-col">
-            <DropZone label="Current photo" hint="Today's photo" file={current} onChange={setCurrent} rules={rules}
+            <DropZone label="Current photo" hint="Today's photo – the previous one comes from the database"
+                      cameraOnly file={current} onChange={setCurrent} rules={rules}
                       error={fieldError("current")} big={isWorker} />
           </div>
         </div>
-        {!showPrevious && (
-          <button type="button" className="link-button" onClick={() => setShowPrevious(true)}>
-            Also add a previous photo
-          </button>
-        )}
 
         <Alert>{error}</Alert>
         <div className={isWorker ? "" : "form-actions form-actions-end"}>

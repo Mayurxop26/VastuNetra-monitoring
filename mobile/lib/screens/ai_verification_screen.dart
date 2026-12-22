@@ -11,8 +11,8 @@ import '../ui/widgets.dart';
 import 'photo_picker.dart';
 import 'photo_review_screen.dart';
 
-/// Previous + current photo → normal upload → the real AI result on the same screen
-/// (same flow as the website's AI Verification page; no special endpoint, nothing simulated).
+/// Current photo (camera only) → normal upload → compared with the area's latest approved photo from the
+/// database → the real AI result on the same screen (same flow as the website's AI Verification page).
 class AiVerificationScreen extends StatefulWidget {
   const AiVerificationScreen({
     super.key,
@@ -41,7 +41,8 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
   Json? _project;
   int? _areaId;
   String? _stage;
-  UploadFile? _previous;
+  Json? _baseline; // {image, reason} from the server; null while loading or before an area is chosen
+  String? _baselineError;
   UploadFile? _current;
 
   _Phase _phase = _Phase.choose;
@@ -87,6 +88,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
         setState(() {
           _project = p;
           _areaId = null;
+          _baseline = null;
         });
       }
     } on ApiException catch (e) {
@@ -94,12 +96,28 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
     }
   }
 
+  Future<void> _chooseArea(int? id) async {
+    setState(() {
+      _areaId = id;
+      _baseline = null;
+      _baselineError = null;
+    });
+    if (id == null) return;
+    try {
+      final b = await api.baseline(id);
+      if (mounted && _areaId == id) setState(() => _baseline = b);
+    } on ApiException catch (e) {
+      if (mounted && _areaId == id) setState(() => _baselineError = e.message);
+    }
+  }
+
   String? get _missing {
     if (_project == null) return 'Choose a project first';
     if (_areaId == null) return 'Choose the area';
+    if (_baseline == null) return 'Loading the previous photo…';
+    if (_baseline!['image'] == null) return 'This area needs an approved photo first';
     if (_stage == null) return 'Choose the stage in the photo';
-    if (_previous == null) return 'Add the previous image to continue';
-    if (_current == null) return 'Add the current image to continue';
+    if (_current == null) return 'Take the current photo to continue';
     return null;
   }
 
@@ -110,7 +128,8 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
       _error = null;
     });
     try {
-      final upload = await api.upload(_areaId!, stage: _stage!, previousStage: _stage, current: _current!, previous: _previous!);
+      // Only the current photo is sent; the server compares it with the latest approved photo of the area.
+      final upload = await api.upload(_areaId!, stage: _stage!, current: _current!);
       final comparison = upload['comparison'] as Json?;
       if (comparison == null) {
         setState(() {
@@ -128,7 +147,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
     } on ApiException catch (e) {
       setState(() {
         _phase = _Phase.choose;
-        _error = e.fieldError('current') ?? e.fieldError('previous') ?? e.message;
+        _error = e.fieldError('current') ?? e.message;
       });
     }
   }
@@ -169,7 +188,6 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
     _timer?.cancel();
     setState(() {
       _phase = _Phase.choose;
-      _previous = null;
       _current = null;
       _upload = null;
       _job = null;
@@ -184,7 +202,8 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       const Text('AI verification', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
-      Text('Add a previous and a current photo of the same spot. The AI finds the stage, its confidence and what changed.',
+      Text('Take a photo of the area. It is compared with the last approved photo from the database; the AI finds '
+          'the stage, its confidence and what changed.',
           style: TextStyle(color: VN.muted)),
       const SizedBox(height: 14),
       if (_phase == _Phase.choose) ..._form() else ..._progress(),
@@ -212,19 +231,19 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
           isExpanded: true,
           decoration: InputDecoration(labelText: 'Area', helperText: _project != null && areas.isEmpty ? 'This project has no areas.' : null),
           items: [for (final a in areas) DropdownMenuItem(value: a['id'] as int, child: Text(a['name'] as String))],
-          onChanged: (v) => setState(() => _areaId = v),
+          onChanged: _chooseArea,
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _stage,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Stage shown in the photos'),
+          decoration: const InputDecoration(labelText: 'Stage shown in the photo'),
           items: [for (final s in _stages) DropdownMenuItem(value: s['stage'] as String, child: Text(s['label'] as String))],
           onChanged: (v) => setState(() => _stage = v),
         ),
         const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: _PhotoSlot(label: 'Previous image', file: _previous, picker: widget.picker, onPicked: (f) => setState(() => _previous = f))),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: _ReferenceSlot(api: api, areaChosen: _areaId != null, baseline: _baseline, error: _baselineError)),
           const SizedBox(width: 12),
           Expanded(child: _PhotoSlot(label: 'Current image', file: _current, picker: widget.picker, onPicked: (f) => setState(() => _current = f))),
         ]),
@@ -235,7 +254,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
           label: Text(missing ?? 'Run AI verification'),
         ),
         const SizedBox(height: 8),
-        Text('The photos are saved to the project like a normal upload and go through the usual review.',
+        Text('The photo is taken with the camera, saved to the project like a normal upload and goes through the usual review.',
             style: TextStyle(color: VN.muted, fontSize: 13)),
       ],
     ];
@@ -245,7 +264,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
     final comparison = _upload?['comparison'] as Json?;
     final jobStatus = _job?['status'] as String?;
     final steps = [
-      ('Photos uploaded', _phase.index > _Phase.uploading.index),
+      ('Photo uploaded', _phase.index > _Phase.uploading.index),
       (
         _phase == _Phase.done
             ? 'AI analysis done'
@@ -269,7 +288,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
                 Expanded(child: Text(label, style: const TextStyle(fontSize: 16))),
               ]),
             ),
-          if (_phase == _Phase.uploading) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Uploading the photos…')),
+          if (_phase == _Phase.uploading) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Uploading the photo…')),
           if (_showWorkerHint && _phase == _Phase.waiting) ...[
             const SizedBox(height: 10),
             Container(
@@ -299,7 +318,7 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
       if (comparison != null && _phase != _Phase.uploading) ...[
         const SizedBox(height: 12),
         AuthenticityCard(
-            api: api, imageId: (comparison['previous_image'] as Json)['id'] as int, title: 'Previous photo: genuine?', pollEvery: widget.pollEvery),
+            api: api, imageId: (comparison['previous_image'] as Json)['id'] as int, title: 'Previous photo (from the database): genuine?', pollEvery: widget.pollEvery),
         const SizedBox(height: 12),
         AuthenticityCard(
             api: api, imageId: (comparison['current_image'] as Json)['id'] as int, title: 'Current photo: genuine?', pollEvery: widget.pollEvery),
@@ -315,10 +334,68 @@ class _AiVerificationScreenState extends State<AiVerificationScreen> {
         ),
       if (_phase == _Phase.done || _phase == _Phase.failed) ...[
         const SizedBox(height: 10),
-        OutlinedButton(onPressed: _reset, child: const Text('Verify another pair')),
+        OutlinedButton(onPressed: _reset, child: const Text('Verify another photo')),
       ],
       const SizedBox(height: 24),
     ];
+  }
+}
+
+/// The "previous" side: the area's latest approved photo from the database (it cannot be uploaded here).
+class _ReferenceSlot extends StatelessWidget {
+  const _ReferenceSlot({required this.api, required this.areaChosen, required this.baseline, required this.error});
+
+  final VastuApi api;
+  final bool areaChosen;
+  final Json? baseline;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = baseline?['image'] as Json?;
+    final thumb = image?['thumbnail_url'] as String?;
+    Widget body;
+    if (!areaChosen) {
+      body = Text('Choose an area to see the photo it is compared with.', style: TextStyle(color: VN.muted, fontSize: 13));
+    } else if (error != null) {
+      body = Text(error!, style: TextStyle(color: VN.badFg, fontSize: 13));
+    } else if (baseline == null) {
+      body = const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)));
+    } else if (image == null) {
+      body = const Text('No approved photo for this area yet. Upload one and approve it in Review first.',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600));
+    } else {
+      final date = DateTime.tryParse(image['uploaded_at'] as String? ?? '');
+      body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (thumb != null)
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(VN.r1),
+              child: AuthImage(api, thumb, semanticLabel: 'Latest approved photo of this area'),
+            ),
+          ),
+        const SizedBox(height: 6),
+        Text('${image['stage_label']}${date == null ? '' : ' · ${date.day}/${date.month}/${date.year}'}',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+      ]);
+    }
+    return Semantics(
+      label: 'Previous image from the database',
+      child: Container(
+        height: 150,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: VN.panel,
+          borderRadius: BorderRadius.circular(VN.r2),
+          border: Border.all(color: VN.ruleStrong),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Previous · from database', style: TextStyle(color: VN.muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Expanded(child: body),
+        ]),
+      ),
+    );
   }
 }
 
@@ -330,18 +407,9 @@ class _PhotoSlot extends StatelessWidget {
   final PhotoPicker picker;
   final ValueChanged<UploadFile> onPicked;
 
+  /// Camera only: AI verification checks a photo taken on site now, never one from the gallery.
   Future<void> _choose(BuildContext context) async {
-    final camera = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Take photo'), onTap: () => Navigator.pop(context, true)),
-          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(context, false)),
-        ]),
-      ),
-    );
-    if (camera == null) return;
-    final picked = await picker(camera: camera);
+    final picked = await picker(camera: true);
     if (picked != null) onPicked(picked);
   }
 
@@ -366,7 +434,7 @@ class _PhotoSlot extends StatelessWidget {
                   Icon(Icons.add_a_photo_outlined, size: 34, color: VN.muted),
                   const SizedBox(height: 8),
                   Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('Tap to add', style: TextStyle(color: VN.muted, fontSize: 13)),
+                  Text('Tap to open the camera', style: TextStyle(color: VN.muted, fontSize: 13)),
                 ])
               : Stack(fit: StackFit.expand, children: [
                   Image.memory(file!.bytes, fit: BoxFit.cover),

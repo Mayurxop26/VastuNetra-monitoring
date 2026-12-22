@@ -80,6 +80,16 @@ describe("DropZone", () => {
     expect(onChange).toHaveBeenCalledWith(good);
   });
 
+  it("camera-only mode offers just the camera: no file browsing, drops ignored", () => {
+    const { onChange, container } = renderZone({ cameraOnly: true });
+    expect(screen.getByRole("button", { name: "Take photo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Choose file" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Current photo file")).not.toBeInTheDocument();
+    expect(container.querySelector('input[capture="environment"]')).not.toBeNull();
+    fireEvent.drop(screen.getByTestId("dropzone-Current photo"), { dataTransfer: { files: [file("old.jpg")] } });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("does not crash when the file is cleared after a preview (e.g. after upload)", () => {
     const props = { label: "Current photo", onChange: vi.fn(), rules: DEFAULT_RULES };
     const { rerender } = render(<DropZone {...props} file={file("wall.jpg")} />);

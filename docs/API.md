@@ -37,7 +37,7 @@ Every error has the same shape:
 | 409 | `EMAIL_EXISTS`, `AREA_EXISTS`, `ALREADY_MEMBER`, `DUPLICATE_IMAGE`, `AREA_HAS_IMAGES`, `AREA_HAS_TRANSACTIONS`, `TRANSACTION_LOCKED`, `ALREADY_REVIEWED`, `VENDOR_EXISTS` | Duplicates / conflicts |
 | 413 | `FILE_TOO_LARGE` | Upload over the size limit |
 | 422 | `VALIDATION_ERROR` | Invalid input (see `details`) |
-| 422 | `UNSUPPORTED_FILE_TYPE`, `INVALID_IMAGE`, `IMAGE_TOO_SMALL`, `IMAGE_TOO_LARGE`, `SAME_IMAGE`, `GPS_REQUIRED`, `PROJECT_CANCELLED` | Image upload rejected (Module 3) |
+| 422 | `UNSUPPORTED_FILE_TYPE`, `INVALID_IMAGE`, `IMAGE_TOO_SMALL`, `IMAGE_TOO_LARGE`, `SAME_IMAGE`, `GPS_REQUIRED`, `PREVIOUS_NOT_ALLOWED`, `PROJECT_CANCELLED` | Image upload rejected (Module 3) |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 
 ### Pagination
@@ -414,7 +414,7 @@ Uploads are all-or-nothing: if either file fails, nothing is stored.
 
 ### `GET /images/rules`
 Any logged-in user. `{"allowed_extensions": [...], "max_bytes": 10485760, "min_long_side": 640, "min_short_side": 480,
-"gps_required": true}`.
+"gps_required": true, "previous_upload_allowed": false}`.
 
 ### `POST /areas/<area_id>/images`
 `multipart/form-data` fields:
@@ -422,13 +422,14 @@ Any logged-in user. `{"allowed_extensions": [...], "max_bytes": 10485760, "min_l
 |---|---|---|
 | `stage` | yes | stage shown in the current photo (one of the 8 stages) |
 | `current` | yes | the current photo |
-| `previous` | no | an earlier photo of the same spot |
-| `previous_stage` | no | stage shown in `previous`; defaults to `stage` |
+| `previous` | **refused** | `422 PREVIOUS_NOT_ALLOWED` – the previous photo always comes from the database (below). Only accepted when `ALLOW_UPLOADED_PREVIOUS=true` (off by default; `flask seed-demo` turns it on for its own photo pairs only) |
+| `previous_stage` | no | only with an accepted `previous`; defaults to `stage` |
 
 Pairing:
-- `previous` sent → both images saved, `Comparison(previous → current)` created (`paired_with: "uploaded_previous"`).
-- only `current` → paired with the **latest `approved` image of the same area (any stage)** (`paired_with: "latest_approved"`);
-  if none exists, no comparison is created and `comparison_reason` explains why.
+- only `current` (the normal case) → paired with the **latest `approved` image of the same area (any stage)**
+  (`paired_with: "latest_approved"`); if none exists, no comparison is created and `comparison_reason` explains why.
+  `GET /areas/<id>/baseline` shows that photo beforehand (the website and app show it as the "previous" image).
+- `previous` sent while allowed → both images saved, `Comparison(previous → current)` (`paired_with: "uploaded_previous"`).
 
 `201`
 ```json

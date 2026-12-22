@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", () => ({
-  imagesApi: { rules: vi.fn(), upload: vi.fn() },
+  imagesApi: { rules: vi.fn(), upload: vi.fn(), baseline: vi.fn() },
   projectsApi: { meta: vi.fn(), list: vi.fn(), get: vi.fn() },
   analysisApi: { forComparison: vi.fn() },
 }));
@@ -16,6 +16,7 @@ vi.mock("../components/DropZone", () => ({
 vi.mock("../components/AnalysisPanel", () => ({ default: ({ comparisonId }) => <div>Analysis panel {comparisonId}</div> }));
 vi.mock("../components/AuthenticityPanel", () => ({ default: ({ imageId }) => <div>Authenticity of image {imageId}</div> }));
 vi.mock("../components/ComparisonViewer", () => ({ default: () => <div>Before/after viewer</div> }));
+vi.mock("../components/AuthImage", () => ({ default: ({ alt }) => <img alt={alt} /> }));
 
 /* eslint-disable import/first */
 import { analysisApi, imagesApi, projectsApi } from "../api";
@@ -41,7 +42,7 @@ async function fillAndRun() {
   renderPage();
   await screen.findByRole("option", { name: "Kitchen walls" });
   fireEvent.change(screen.getByLabelText("3. Stage in the current image"), { target: { value: "brickwork" } });
-  fireEvent.change(screen.getByLabelText("Previous image"), { target: { files: [file("before.jpg")] } });
+  await screen.findByText(/Latest approved photo · Foundation/);
   fireEvent.change(screen.getByLabelText("Current image"), { target: { files: [file("after.jpg")] } });
   fireEvent.click(screen.getByRole("button", { name: "Run AI verification" }));
 }
@@ -52,22 +53,35 @@ beforeEach(() => {
   projectsApi.meta.mockResolvedValue({ stages: [{ stage: "brickwork", label: "Brickwork" }, { stage: "foundation", label: "Foundation" }] });
   projectsApi.list.mockResolvedValue({ items: [{ id: 1, name: "Demo House" }] });
   projectsApi.get.mockResolvedValue({ id: 1, name: "Demo House", areas: [{ id: 3, name: "Kitchen walls" }] });
+  imagesApi.baseline.mockResolvedValue({ image: { id: 7, stage: "foundation", stage_label: "Foundation",
+    uploaded_at: "2026-12-01T10:00:00", thumbnail_url: "/api/images/7/thumbnail" }, reason: null });
 });
 afterEach(() => vi.useRealTimers());
 
 describe("AI verification page", () => {
-  it("needs both images before it can run, and says what is missing", async () => {
+  it("takes the previous image from the database and asks only for the current one", async () => {
     renderPage();
     await screen.findByRole("option", { name: "Kitchen walls" });
+    expect(await screen.findByAltText("Latest approved photo of this area")).toBeInTheDocument();
+    expect(imagesApi.baseline).toHaveBeenCalledWith("3");
+    expect(screen.queryByLabelText("Previous image")).not.toBeInTheDocument();   // no upload slot for it
     const run = screen.getByRole("button", { name: "Run AI verification" });
     expect(run).toBeDisabled();
     expect(screen.getByText("Choose the stage to continue.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("3. Stage in the current image"), { target: { value: "brickwork" } });
-    expect(screen.getByText("Add the previous image to continue.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Previous image"), { target: { files: [file("a.jpg")] } });
-    expect(screen.getByText("Add the current image to continue.")).toBeInTheDocument();
+    expect(screen.getByText("Add the current photo to continue.")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Current image"), { target: { files: [file("b.jpg")] } });
     expect(run).toBeEnabled();
+  });
+
+  it("cannot run while the area has no approved photo", async () => {
+    imagesApi.baseline.mockResolvedValue({ image: null, reason: "No approved baseline image for this area yet." });
+    renderPage();
+    expect(await screen.findByText("No approved photo for this area yet.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("3. Stage in the current image"), { target: { value: "brickwork" } });
+    fireEvent.change(screen.getByLabelText("Current image"), { target: { files: [file("b.jpg")] } });
+    expect(screen.getByRole("button", { name: "Run AI verification" })).toBeDisabled();
+    expect(screen.getByText("This area needs an approved photo first to continue.")).toBeInTheDocument();
   });
 
   it("uploads the pair through the normal upload and shows the real AI result", async () => {
@@ -77,7 +91,7 @@ describe("AI verification page", () => {
 
     expect(await screen.findByText("AI analysis done")).toBeInTheDocument();
     expect(imagesApi.upload).toHaveBeenCalledWith("3",
-      expect.objectContaining({ stage: "brickwork", previousStage: "brickwork" }), expect.any(Function));
+      { stage: "brickwork", current: expect.any(File) }, expect.any(Function));   // no previous file is sent
     expect(screen.getByText("Brickwork")).toBeInTheDocument();
     expect(screen.getByText("55%")).toHaveClass("warn-text");
     expect(screen.getByText("42.5%")).toBeInTheDocument();
@@ -138,11 +152,11 @@ describe("AI verification page", () => {
     expect(screen.queryByText(/Every photo must have GPS in it/)).not.toBeInTheDocument();
   });
 
-  it("starts again with empty image slots", async () => {
+  it("starts again with an empty photo slot", async () => {
     imagesApi.upload.mockResolvedValue(UPLOAD);
     analysisApi.forComparison.mockResolvedValue({ job: { status: "completed" }, result: RESULT });
     await fillAndRun();
-    fireEvent.click(await screen.findByRole("button", { name: "Verify another pair" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Verify another photo" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Run AI verification" })).toBeDisabled());
   });
 });
