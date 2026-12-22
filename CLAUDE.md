@@ -68,7 +68,7 @@ No paid AI APIs. No training models from scratch (fine-tuning/pretrained only).
 - Budget is `Numeric(14,2)`, returned as a string (e.g. `"4500000.00"`).
 - **Images (Module 3)** – `backend/app/services/image_processing.py` (Pillow validation/EXIF/thumbnail), `image_service.py` (upload, pairing, review), `storage.py` (`StorageService` + `LocalStorage`; keys like `<project>/<area>/<YYYY-MM-DD>/<uuid>.<ext>`, thumbnails in `thumbs/`).
   - Every project member (incl. Workers) can upload and view; only Admin/PM approve or flag. Non-members get 404. Files are served only via authenticated endpoints; the React app fetches them as blobs (`AuthImage`).
-  - Validation: jpg/jpeg/png/webp, ≤10 MB (`MAX_IMAGE_MB`), full Pillow decode, real format must match extension, ≤50 MP, min 640×480, SHA-256 unique **system-wide** (duplicate id revealed only to members), previous ≠ current. All-or-nothing: failed uploads leave no rows or files.
+  - Validation: jpg/jpeg/png/webp, ≤10 MB (`MAX_IMAGE_MB`), full Pillow decode, real format must match extension, ≤50 MP, min 640×480, **GPS in EXIF required** (`REQUIRE_PHOTO_GPS`, default on; 0,0 = missing; 422 `GPS_REQUIRED`; `seed-demo` loads its GPS-less public photos with the rule off for the seed only – never invented coordinates), SHA-256 unique **system-wide** (duplicate id revealed only to members), previous ≠ current. All-or-nothing: failed uploads leave no rows or files.
   - **Original bytes are stored unmodified** (needed for Module 5 forensics). EXIF (capture time, camera, lens, software, GPS decimal, raw tags, PNG text chunks) saved in `exif_json`; `captured_at` only from EXIF, otherwise `null` – never guessed. Suspicious capture-time order is a *warning* ("Requires manual verification"), not a rejection.
   - Single photo → paired with the latest `approved` image of the same area (any stage); none → no comparison and an explicit reason.
   - Image statuses: `pending_analysis` → `analysed` (AI only, Module 4) / `flagged` / `approved` (people). Comparison statuses: `pending_analysis`, `analysed`, `failed`.
@@ -301,6 +301,10 @@ cd backend; flask db migrate -m "describe change"; flask db upgrade
   `screens/assistant_screen.dart` (staff "Ask" tab, Worker big button). Hindi/Marathi, voice and Sarvam not approved.
 - Assistant has 34 question types (list in `docs/API.md`); new ones need examples in `INTENT_EXAMPLES`, an
   `a_<intent>` method and a labelled test question.
-- Tests: 292 backend, 122 frontend, 29 mobile.
+- GPS rule (Dec 2026): `image_processing.has_location`; `/images/rules` returns `gps_required`; website upload pages
+  show a note; app warns before sending (`lib/api/photo_location.dart`, own EXIF reader, null = can't tell → server
+  decides) and asks for `ACCESS_MEDIA_LOCATION`. Android's gallery may still strip GPS – use the in-app camera.
+  Test images get a GPS-only EXIF by default (`make_image(exif=False)` for none).
+- Tests: 295 backend, 124 frontend, 35 mobile.
 - `docs/PLAN_V2.md`: languages, vendor types and the AI assistant are planned, **not approved** – wait for the user.
 - Next: faculty demo; mobile offline queue later – plan first, wait for approval.

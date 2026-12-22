@@ -732,6 +732,9 @@ td .row-actions { justify-content: flex-end; margin-top: 0; }
 .verify-summary { margin-bottom: 0; }
 .verify-auth { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 
+.gps-note { margin: 0; padding: 0.55rem 0.8rem; border-left: 3px solid var(--warn); border-radius: 0; background: var(--warn-bg); color: var(--warn-ink); }
+.gps-note b { font-weight: 600; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

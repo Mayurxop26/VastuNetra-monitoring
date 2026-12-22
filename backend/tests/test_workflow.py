@@ -11,7 +11,7 @@ import pytest
 from conftest import assert_error
 from test_analysis import PNG_1PX, StubPipeline
 from test_authenticity import StubChecker
-from test_images import make_exif, make_image, site, tmp_uploads, upload  # noqa: F401 - fixtures
+from test_images import gps_exif, make_exif, make_image, site, tmp_uploads, upload  # noqa: F401 - fixtures
 
 from app.extensions import db
 from app.models import AreaStage, AuditLog, Notification, ProjectMember, SiteImage, User
@@ -399,7 +399,7 @@ def test_timeline_orders_by_capture_time_and_includes_stage_changes(client, site
     late = upload(client, site, current=make_image(exif=make_exif(when="2026:04:10 09:00:00"))).get_json()
     early = upload(client, site, current=make_image(exif=make_exif(when="2026:02:01 09:00:00")),
                    stage="excavation").get_json()
-    no_exif = upload(client, site, current=make_image()).get_json()
+    no_exif = upload(client, site, current=make_image(exif=gps_exif())).get_json()
     client.patch(f"/api/areas/{site['aid']}/stages/excavation", headers=site["h"]["eng"], json={"status": "completed"})
     tl = client.get(f"/api/areas/{site['aid']}/timeline", headers=site["h"]["pm"]).get_json()
     photos = [e for e in tl["items"] if e["type"] == "photo"]

@@ -10,6 +10,7 @@ Vendor names are fictitious and marked "(demo)". The photos are public sample ph
 from datetime import date, timedelta
 from pathlib import Path
 
+from flask import current_app
 from werkzeug.datastructures import FileStorage
 
 from ..errors import APIError
@@ -133,9 +134,16 @@ def seed_demo(photos_dir: str | Path, password: str, today: date | None = None) 
             perms = project_service.permissions(users[who], project)
             project_service.apply_stage_status(users[who], area, perms, stage, status, via="demo_setup")
         db.session.commit()
-        result = image_service.upload_images(
-            users["worker"], area, {"stage": current_stage, "previous_stage": previous_stage},
-            {"previous": _photo(folder, previous), "current": _photo(folder, current)})
+        # The public demo photos have no GPS. They are loaded with the GPS rule off for this upload only
+        # (never with invented coordinates); the CLI says so. Live uploads keep the rule.
+        gps_rule = current_app.config.get("REQUIRE_PHOTO_GPS", True)
+        current_app.config["REQUIRE_PHOTO_GPS"] = False
+        try:
+            result = image_service.upload_images(
+                users["worker"], area, {"stage": current_stage, "previous_stage": previous_stage},
+                {"previous": _photo(folder, previous), "current": _photo(folder, current)})
+        finally:
+            current_app.config["REQUIRE_PHOTO_GPS"] = gps_rule
         uploads.append({"area": area_name, "comparison_id": result["comparison"]["id"],
                         "warnings": result["warnings"]})
 

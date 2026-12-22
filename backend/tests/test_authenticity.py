@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from conftest import assert_error
 from PIL import Image
-from test_images import make_exif, make_image, site, tmp_uploads, upload  # noqa: F401 - fixtures
+from test_images import gps_exif, make_exif, make_image, site, tmp_uploads, upload  # noqa: F401 - fixtures
 
 from app.extensions import db
 from app.models import AnalysisJob, AuditLog, AuthenticityReport, ProjectMember, SiteImage
@@ -274,7 +274,9 @@ def _photo(seed, exif=None, size=(1024, 768)) -> bytes:
     img = np.asarray(Image.fromarray(base).resize(size, Image.BICUBIC), np.float32)
     img = np.clip(img + rng.normal(0, 4, img.shape), 0, 255).astype(np.uint8)
     out = io.BytesIO()
-    Image.fromarray(img).save(out, "JPEG", quality=92, **({"exif": exif} if exif is not None else {}))
+    if exif is None:
+        exif = gps_exif()                      # site photos must carry GPS
+    Image.fromarray(img).save(out, "JPEG", quality=92, **({"exif": exif} if exif is not False else {}))
     return out.getvalue()
 
 

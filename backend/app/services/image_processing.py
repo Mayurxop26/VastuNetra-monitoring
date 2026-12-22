@@ -151,6 +151,21 @@ def extract_exif(img: Image.Image) -> tuple[dict, datetime | None]:
 
 # ------------------------------------------------------------ validation ----
 
+GPS_REQUIRED_MESSAGE = ("This photo has no location (GPS). Turn on location in your phone camera, take the photo "
+                        "again and upload the original file (not a screenshot or a WhatsApp copy).")
+
+
+def has_location(exif: dict) -> bool:
+    """True when the EXIF carries usable GPS coordinates. 0,0 is what some phones write without a fix."""
+    gps = exif.get("gps") or {}
+    lat, lon = gps.get("latitude"), gps.get("longitude")
+    if lat is None or lon is None:
+        return False
+    if abs(lat) > 90 or abs(lon) > 180:
+        return False
+    return not (abs(lat) < 1e-6 and abs(lon) < 1e-6)
+
+
 
 def _read_upload(file_storage, field_name: str) -> bytes:
     max_bytes = current_app.config["MAX_IMAGE_BYTES"]
@@ -225,6 +240,9 @@ def process_upload(file_storage, field_name: str) -> ProcessedImage:
 
     exif, captured_at = extract_exif(img)
     exif["image_width"], exif["image_height"], exif["format"] = img.width, img.height, img.format
+
+    if current_app.config.get("REQUIRE_PHOTO_GPS", True) and not has_location(exif):
+        _fail(field_name, "GPS_REQUIRED", GPS_REQUIRED_MESSAGE)
 
     warnings_list = []
     if not exif["has_exif"]:

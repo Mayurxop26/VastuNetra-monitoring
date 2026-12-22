@@ -16,13 +16,23 @@ PROJECT = {"name": "Lake View", "client_name": "Desai", "location": "Nashik", "s
 _colors = itertools.count(1)
 
 
+def gps_exif(lat=(18.0, 31.0, 12.0), lon=(73.0, 51.0, 36.0)):
+    """Only a GPS block (Pune), like a phone photo with location on but no other tags we rely on."""
+    exif = Image.Exif()
+    exif[0x8825] = {1: "N", 2: lat, 3: "E", 4: lon}
+    return exif
+
+
 def make_image(fmt="JPEG", size=(800, 600), exif=None, mode="RGB") -> bytes:
-    """A real image with a unique colour so every call has a different SHA-256."""
+    """A real image with a unique colour so every call has a different SHA-256.
+    Site photos must carry GPS, so by default the image gets a GPS-only EXIF; exif=False gives none at all."""
     n = next(_colors)
     color = (n * 37 % 256, n * 91 % 256, n * 53 % 256) + ((128,) if mode == "RGBA" else ())
     img = Image.new(mode, size, color)
     out = io.BytesIO()
-    kwargs = {"exif": exif} if exif is not None else {}
+    if exif is None:
+        exif = gps_exif()
+    kwargs = {"exif": exif} if exif is not False else {}
     img.save(out, format=fmt, **kwargs)
     return out.getvalue()
 
@@ -157,8 +167,33 @@ def test_exif_extracted(client, site):
     assert detail["exif"]["camera_model"] == "EOS 90D"
 
 
-def test_missing_exif_is_not_invented(client, site):
+def test_photo_without_gps_is_refused_and_nothing_is_saved(client, site, tmp_uploads):
+    before = SiteImage.query.count()
+    for exif in (False, make_exif(gps=False)):
+        r = upload(client, site, previous=make_image(), current=make_image(exif=exif))
+        assert r.status_code == 422
+        err = r.get_json()["error"]
+        assert err["code"] == "GPS_REQUIRED" and "no location (GPS)" in err["message"]
+        assert "current" in err["details"]
+    assert SiteImage.query.count() == before
+    assert not [p for p in tmp_uploads.rglob("*") if p.is_file()]
+
+
+def test_gps_at_zero_zero_counts_as_missing(client, site):
+    r = upload(client, site, current=make_image(exif=gps_exif(lat=(0.0, 0.0, 0.0), lon=(0.0, 0.0, 0.0))))
+    assert r.status_code == 422 and r.get_json()["error"]["code"] == "GPS_REQUIRED"
+
+
+def test_photo_with_gps_is_accepted_and_location_kept(client, site):
     r = upload(client, site, current=make_image())
+    assert r.status_code == 201, r.get_json()
+    gps = r.get_json()["images"][0]["gps"]
+    assert round(gps["latitude"], 3) == 18.52 and round(gps["longitude"], 3) == 73.86
+
+
+def test_missing_exif_is_not_invented(client, site, app):
+    app.config["REQUIRE_PHOTO_GPS"] = False          # the rule can be switched off in .env
+    r = upload(client, site, current=make_image(exif=False))
     body = r.get_json()
     img = body["images"][0]
     assert img["captured_at"] is None and img["has_exif"] is False and img["gps"] is None

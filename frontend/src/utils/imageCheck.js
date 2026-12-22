@@ -7,6 +7,7 @@ export const DEFAULT_RULES = {
   max_bytes: 10 * 1024 * 1024,
   min_long_side: 640,
   min_short_side: 480,
+  gps_required: true,
 };
 
 export function formatBytes(bytes) {

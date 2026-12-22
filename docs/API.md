@@ -37,7 +37,7 @@ Every error has the same shape:
 | 409 | `EMAIL_EXISTS`, `AREA_EXISTS`, `ALREADY_MEMBER`, `DUPLICATE_IMAGE`, `AREA_HAS_IMAGES`, `AREA_HAS_TRANSACTIONS`, `TRANSACTION_LOCKED`, `ALREADY_REVIEWED`, `VENDOR_EXISTS` | Duplicates / conflicts |
 | 413 | `FILE_TOO_LARGE` | Upload over the size limit |
 | 422 | `VALIDATION_ERROR` | Invalid input (see `details`) |
-| 422 | `UNSUPPORTED_FILE_TYPE`, `INVALID_IMAGE`, `IMAGE_TOO_SMALL`, `IMAGE_TOO_LARGE`, `SAME_IMAGE`, `PROJECT_CANCELLED` | Image upload rejected (Module 3) |
+| 422 | `UNSUPPORTED_FILE_TYPE`, `INVALID_IMAGE`, `IMAGE_TOO_SMALL`, `IMAGE_TOO_LARGE`, `SAME_IMAGE`, `GPS_REQUIRED`, `PROJECT_CANCELLED` | Image upload rejected (Module 3) |
 | 500 | `INTERNAL_ERROR` | Unexpected server error |
 
 ### Pagination
@@ -403,6 +403,7 @@ Browsers must fetch them with the `Authorization` header (the React app loads th
 | Real image | Fully decoded by Pillow; real format must be JPEG/PNG/WEBP **and match the extension**; empty/truncated/corrupt files rejected | `422 INVALID_IMAGE` |
 | Pixel count | ≤ 50 megapixels | `422 IMAGE_TOO_LARGE` |
 | Resolution | long side ≥ 640 px and short side ≥ 480 px (configurable) | `422 IMAGE_TOO_SMALL` |
+| Location | EXIF must hold GPS latitude/longitude (0,0 counts as missing). On by default; `REQUIRE_PHOTO_GPS=false` in `.env` turns it off. `flask seed-demo` loads its public demo photos (no GPS) with the rule off for the seed only | `422 GPS_REQUIRED` |
 | Duplicate | SHA-256 of the original bytes must be new **across the whole system** | `409 DUPLICATE_IMAGE` |
 | Same file twice | previous ≠ current | `422 SAME_IMAGE` |
 | Project | project must not be `cancelled` | `422 PROJECT_CANCELLED` |
@@ -412,7 +413,8 @@ For duplicates, `details.existing_image_id` / `existing_project_id` are included
 Uploads are all-or-nothing: if either file fails, nothing is stored.
 
 ### `GET /images/rules`
-Any logged-in user. `{"allowed_extensions": [...], "max_bytes": 10485760, "min_long_side": 640, "min_short_side": 480}`.
+Any logged-in user. `{"allowed_extensions": [...], "max_bytes": 10485760, "min_long_side": 640, "min_short_side": 480,
+"gps_required": true}`.
 
 ### `POST /areas/<area_id>/images`
 `multipart/form-data` fields:

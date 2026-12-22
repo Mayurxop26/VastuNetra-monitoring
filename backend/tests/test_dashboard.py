@@ -144,6 +144,7 @@ def test_seed_cli(app, photos, monkeypatch):
     out = app.test_cli_runner().invoke(args=["seed-demo", "--photos", str(photos)])
     assert out.exit_code == 0, out.output
     assert "Demo project created" in out.output and "flask ai-worker --once" in out.output
+    assert "GPS rule off for the seed only" in out.output
     monkeypatch.delenv("DEMO_PASSWORD")
     assert app.test_cli_runner().invoke(args=["seed-demo", "--photos", str(photos)]).exit_code != 0
 
@@ -152,9 +153,11 @@ def test_seed_cli(app, photos, monkeypatch):
 def test_real_demo_photos_pass_upload_validation(app, tmp_path):
     folder = tmp_path / "real"
     shutil.copytree(DEMO_PHOTOS, folder)
-    summary = demo_seed.seed_demo(folder, "Demo-pass-123")
+    assert app.config["REQUIRE_PHOTO_GPS"] is True
+    summary = demo_seed.seed_demo(folder, "Demo-pass-123")             # the real demo photos have no GPS
     assert len(summary["uploads"]) == 2
     assert all(img.captured_at is not None and img.exif_json for img in SiteImage.query)
+    assert app.config["REQUIRE_PHOTO_GPS"] is True                      # rule back on after the seed
 
 
 def test_photo_files_revalidate_with_etag(client, site):  # noqa: F811

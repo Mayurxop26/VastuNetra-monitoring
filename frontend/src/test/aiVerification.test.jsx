@@ -122,6 +122,22 @@ describe("AI verification page", () => {
     expect(analysisApi.forComparison).not.toHaveBeenCalled();
   });
 
+  it("explains the location rule and shows the GPS refusal", async () => {
+    imagesApi.rules.mockResolvedValue({ allowed_extensions: ["jpg"], max_bytes: 10485760, min_long_side: 640,
+      min_short_side: 480, gps_required: true });
+    imagesApi.upload.mockRejectedValue({ response: { status: 422, data: { error: {
+      code: "GPS_REQUIRED", message: "This photo has no location (GPS). Turn on location in your phone camera." } } } });
+    await fillAndRun();
+    expect(screen.getByText(/Every photo must have GPS in it/)).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("This photo has no location (GPS).");
+  });
+
+  it("does not show the location note when the rule is off", async () => {
+    renderPage();
+    await screen.findByRole("option", { name: "Kitchen walls" });
+    expect(screen.queryByText(/Every photo must have GPS in it/)).not.toBeInTheDocument();
+  });
+
   it("starts again with empty image slots", async () => {
     imagesApi.upload.mockResolvedValue(UPLOAD);
     analysisApi.forComparison.mockResolvedValue({ job: { status: "completed" }, result: RESULT });

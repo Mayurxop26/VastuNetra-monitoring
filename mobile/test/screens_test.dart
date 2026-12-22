@@ -136,6 +136,30 @@ void main() {
       expect(latin1.decode(upload.bodyBytes), contains('brickwork'));
     });
 
+    testWidgets('a photo without location is stopped before sending', (tester) async {
+      tall(tester);
+      final backend = FakeBackend()
+        ..json('GET /api/projects', projectsReply)
+        ..json('GET /api/projects/1', projectReply)
+        ..json('GET /api/projects/meta', metaReply)
+        ..json('GET /api/images/rules', {'allowed_extensions': ['jpg'], 'max_bytes': 10485760, 'gps_required': true});
+      final session = await loggedInSession(backend, user(roleWorker));
+      Future<UploadFile?> noGpsPicker({required bool camera}) async =>
+          UploadFile('site.jpg', base64Decode('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDmaKKK4D1D/9k='));
+      await tester.pumpWidget(app(TakePhotoScreen(session: session, picker: noGpsPicker)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ground floor slab'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excavation'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Photos without location are refused'), findsOneWidget);
+      await tester.tap(find.text('Open camera'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('This photo has no location (GPS)'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Send photo')).onPressed, isNull);
+      expect(backend.calls.where((c) => c.url.path == '/api/areas/11/images'), isEmpty);
+    });
+
     testWidgets('a wrong file type is stopped before sending', (tester) async {
       tall(tester);
       final backend = FakeBackend()

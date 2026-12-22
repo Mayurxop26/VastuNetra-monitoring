@@ -32,6 +32,7 @@ def upload_rules():
         "max_bytes": cfg["MAX_IMAGE_BYTES"],
         "min_long_side": cfg["MIN_IMAGE_LONG_SIDE"],
         "min_short_side": cfg["MIN_IMAGE_SHORT_SIDE"],
+        "gps_required": bool(cfg.get("REQUIRE_PHOTO_GPS", True)),
     })
 
 

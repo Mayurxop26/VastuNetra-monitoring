@@ -171,6 +171,12 @@ export default function UploadPage() {
             {progress !== null ? `Uploading… ${progress ?? ""}%` : "Upload"}
           </button>
         </div>
+        {rules.gps_required && (
+          <p className="gps-note small">
+            <b>Location needed.</b> Every photo must have GPS in it. Turn on location in your phone camera and upload
+            the original photo – screenshots, downloaded images and WhatsApp copies have no location and are refused.
+          </p>
+        )}
         <div className="muted tiny">
           Allowed: {rules.allowed_extensions.join(", ")} · max {Math.round(rules.max_bytes / 1048576)} MB ·
           at least {rules.min_long_side}x{rules.min_short_side}

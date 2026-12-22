@@ -11,7 +11,9 @@ run gives the same numbers.
 2. Start the 3 terminals: backend, **AI worker**, frontend (or `start.ps1`). Open http://localhost:5173.
 3. Use two browser windows (a normal and a private window) so you can be logged in as two people at once. All
    tabs of one window share one login.
-4. Have `demo_photos\3-floor_slab_pour_roughened.jpg` ready for the live upload.
+4. Photos must carry GPS (`GPS_REQUIRED`). Have `demo_photos\3-floor_slab_pour_roughened.jpg` ready to show the
+   refusal, and take one site photo with your **phone camera, location on**, for the live upload (copy the original
+   file to the laptop by USB or Google Drive – WhatsApp removes the location).
 5. Download the three PDFs once beforehand (Reports page) as a backup in case the projector laptop is slow.
 6. Keep `docs/ARCHITECTURE.md` open in VS Code (Mermaid preview) for the architecture question.
 
@@ -88,8 +90,11 @@ Log in as **engineer@demo.vastunetra.test**.
 ### 6. Live upload by the worker – 1.5 min
 Log in as **worker@demo.vastunetra.test**: three big buttons only (Upload photo, My photos, My payments).
 - **Upload photo** → Sai Residency → Ground floor slab → RCC/Structure → `3-floor_slab_pour_roughened.jpg`.
-- It is paired automatically with photo 2; about 10–20 s later the AI shows **Flooring, ~80 %** (steel mesh →
-  poured concrete).
+  It is **refused**: "This photo has no location (GPS)…" – downloaded photos have no GPS, so they cannot be passed
+  off as site photos. *Say:* "Every site photo must say where it was taken."
+- Upload your own phone photo (location on) instead: it is accepted and paired with the last approved photo; the AI
+  result follows in about 10–20 s. (To show the original slab result instead, set `REQUIRE_PHOTO_GPS=false` in
+  `.env` and restart the backend.)
 - **My payments**: Raju's labour payments (approved and pending) – workers see only their own money.
 
 ### 7. Finance – 2 min

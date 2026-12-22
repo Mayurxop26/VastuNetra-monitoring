@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../api/photo_location.dart';
 import '../api/vastu_api.dart';
 import '../session.dart';
 import '../ui/theme.dart';
@@ -8,6 +9,10 @@ import '../ui/widgets.dart';
 import 'photo_picker.dart';
 
 /// One choice per screen: project → area → stage → photo → send.
+/// Shown when a photo has no GPS (the server refuses it too).
+const noLocationMessage = 'This photo has no location (GPS). Turn on location in your camera settings and '
+    'take the photo again with Open camera.';
+
 class TakePhotoScreen extends StatefulWidget {
   const TakePhotoScreen({super.key, required this.session, this.picker = pickPhoto});
 
@@ -79,6 +84,7 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
     if (!allowed.contains(ext)) return 'This file type is not allowed. Use ${allowed.join(', ')}.';
     final max = rules['max_bytes'] as int;
     if (file.bytes.length > max) return 'The photo is too big (max ${(max / 1048576).round()} MB).';
+    if (rules['gps_required'] == true && hasGpsLocation(file.bytes) == false) return noLocationMessage;
     return null;
   }
 
@@ -254,6 +260,11 @@ class _TakePhotoScreenState extends State<TakePhotoScreen> {
         const SizedBox(height: 16),
         Text('Stand where the last photo of this area was taken, so the AI can compare them.',
             style: TextStyle(color: VN.muted, fontSize: 15)),
+        if (_rules?['gps_required'] == true) ...[
+          const SizedBox(height: 8),
+          Text('Turn on location in your camera settings. Photos without location are refused.',
+              style: TextStyle(color: VN.muted, fontSize: 15, fontWeight: FontWeight.w600)),
+        ],
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

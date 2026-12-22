@@ -38,6 +38,8 @@ class Config:
     THUMBNAIL_SIZE = 400
 
     # Module 4 - AI analysis. Model ids / threshold are read by vastunetra_ai.config from env.
+    # Site photos must carry GPS coordinates in their EXIF; photos without them are refused.
+    REQUIRE_PHOTO_GPS = os.getenv("REQUIRE_PHOTO_GPS", "true").lower() in ("1", "true", "yes")
     AI_AUTO_ANALYSE = os.getenv("AI_AUTO_ANALYSE", "true").lower() in ("1", "true", "yes")
     AI_PIPELINE_FACTORY = None  # tests inject a stand-in; None = load the real models
     # Module 5 - authenticity checks on every uploaded photo.

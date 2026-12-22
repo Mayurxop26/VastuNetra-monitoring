@@ -128,6 +128,8 @@ def register_cli(app):
         except APIError as err:
             raise click.ClickException(err.message)
         click.echo(f"Demo project created (id {summary['project_id']}).")
+        click.echo("Note: the demo photos have no GPS, so they were loaded with the GPS rule off for the seed only. "
+                   "Live uploads still need GPS - take the live photo with your phone camera's location on.")
         click.echo("Demo logins (password = DEMO_PASSWORD): " + ", ".join(summary["users"]))
         for u in summary["uploads"]:
             click.echo(f"  {u['area']}: comparison {u['comparison_id']} queued")
